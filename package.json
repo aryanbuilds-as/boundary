@@ -1,0 +1,17 @@
+{
+  "name": "cricket-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cricket Tournament Management & Live Scoring Platform (MERN + Socket.IO + PWA)",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "test:backend": "npm test --prefix backend",
+    "test:frontend": "npm test --prefix frontend",
+    "seed": "npm run seed --prefix backend",
+    "bootstrap-admin": "npm run bootstrap-admin --prefix backend"
+  }
+}
