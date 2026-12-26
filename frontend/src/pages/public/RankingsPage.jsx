@@ -27,13 +27,13 @@ export function RankingsPage() {
             <h1 className="text-3xl text-[#0F2544]">Player rankings</h1>
             <p className="text-sm text-[#44474E]">Transparent statistical rankings derived strictly from recorded matches.</p>
           </div>
-          <div className="flex gap-2">
+          <div className="no-scrollbar scroll-x-touch flex w-full gap-2 sm:w-auto">
             {['batting', 'bowling', 'all-round'].map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold capitalize cursor-pointer ${category === c ? 'bg-[#0F2544] text-white' : 'border border-[#C4C6CF] bg-white text-[#44474E]'}`}
+                className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-semibold capitalize cursor-pointer ${category === c ? 'bg-[#0F2544] text-white' : 'border border-[#C4C6CF] bg-white text-[#44474E]'}`}
               >
                 {c}
               </button>
@@ -49,23 +49,23 @@ export function RankingsPage() {
         {loading ? <LoadingSkeleton rows={4} /> : !data?.rankings?.length ? (
           <EmptyState title="No rankings available yet" description="Rankings appear automatically once matches are scored." />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-[#C4C6CF] bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-xs font-semibold text-[#44474E]">
+          <div className="scroll-x-touch rounded-xl border border-[#C4C6CF] bg-white">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-[11px] sm:text-xs font-semibold text-[#44474E]">
                 <tr>
-                  <th className="px-4 py-3">Rank</th>
-                  <th className="px-4 py-3">Player</th>
-                  <th className="px-4 py-3">Team</th>
-                  <th className="px-4 py-3 text-right">Rating</th>
+                  <th className="px-2.5 py-3 sm:px-4">Rank</th>
+                  <th className="sticky left-0 z-10 min-w-[120px] bg-[#F5F3F6] px-2.5 py-3 sm:px-4">Player</th>
+                  <th className="px-2.5 py-3 sm:px-4">Team</th>
+                  <th className="px-2.5 py-3 text-right sm:px-4">Rating</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3E2E5]">
                 {data.rankings.map((r) => (
-                  <tr key={r.playerId}>
-                    <td className="tnum px-4 py-3 font-bold text-[#0F2544]">#{r.rank}</td>
-                    <td className="px-4 py-3"><Link to={`/players/${r.playerId}`} className="font-semibold text-[#0F2544] hover:underline">{r.fullName}</Link></td>
-                    <td className="px-4 py-3 text-[#44474E]">{r.teamName}</td>
-                    <td className="tnum px-4 py-3 text-right font-bold text-[#076C50]">{r.rating}</td>
+                  <tr key={r.playerId} className="group hover:bg-[#FBF9FC]">
+                    <td className="tnum px-2.5 py-3 font-bold text-[#0F2544] sm:px-4">#{r.rank}</td>
+                    <td className="sticky left-0 z-10 bg-white px-2.5 py-3 group-hover:bg-[#FBF9FC] sm:px-4"><Link to={`/players/${r.playerId}`} className="font-semibold text-[#0F2544] hover:underline">{r.fullName}</Link></td>
+                    <td className="px-2.5 py-3 text-[#44474E] sm:px-4">{r.teamName}</td>
+                    <td className="tnum px-2.5 py-3 text-right font-bold text-[#076C50] sm:px-4">{r.rating}</td>
                   </tr>
                 ))}
               </tbody>

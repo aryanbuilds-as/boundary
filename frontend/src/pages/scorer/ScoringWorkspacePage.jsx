@@ -322,9 +322,9 @@ export function ScoringWorkspacePage() {
   const syncBadgeStatus = !isOnline ? 'OFFLINE' : syncing ? 'SYNCING' : hasConflict ? 'CONFLICT' : queued.length > 0 ? 'PENDING' : 'SYNCED';
 
   return (
-    <div className="min-h-screen bg-[#FBF9FC] pb-10">
+    <div className="safe-bottom min-h-[100dvh] bg-[#FBF9FC] pb-10">
       {/* Compact Top Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-[#0F2544] px-4 py-3 text-white">
+      <header className="safe-top sticky top-0 z-30 flex items-center justify-between gap-2 bg-[#0F2544] px-3 py-2.5 text-white sm:px-4 sm:py-3">
         <div className="flex items-center gap-2 min-w-0">
           <Link to="/scorer" className="rounded-lg bg-white/10 p-2 hover:bg-white/20" aria-label="Back to scorer dashboard">
             <ArrowLeft className="h-4 w-4" />
@@ -344,7 +344,7 @@ export function ScoringWorkspacePage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl space-y-4 p-4">
+      <div className="mx-auto max-w-4xl space-y-3.5 p-3 sm:space-y-4 sm:p-4">
         <ErrorBanner message={error} onRetry={loadSnapshot} />
         {toast && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2 text-xs font-semibold text-[#064E3B]">{toast}</div>}
 
@@ -356,9 +356,9 @@ export function ScoringWorkspacePage() {
                 <div className="text-xs font-semibold text-[#44474E]">
                   Innings {activeInn.inningsNumber} · {String(activeInn.battingTeamId) === String(teamA._id) ? teamA.name : teamB.name}
                 </div>
-                <div className="tnum text-4xl font-bold text-[#0F2544] sm:text-5xl">
+                <div className="tnum text-3xl font-bold text-[#0F2544] sm:text-5xl">
                   {activeInn.totalRuns}/{activeInn.wickets}{' '}
-                  <span className="text-xl font-medium text-[#44474E]">
+                  <span className="text-base font-medium text-[#44474E] sm:text-xl">
                     ({Math.floor((activeInn.legalBalls || 0) / 6)}.{(activeInn.legalBalls || 0) % 6} / {activeInn.oversLimit} ov)
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export function ScoringWorkspacePage() {
             <h2 className="text-2xl">Match Completed</h2>
             <p className="font-semibold">{match.result?.summary}</p>
             <p className="text-xs">Man of the Match has been automatically calculated and published in the public Match Centre.</p>
-            <div className="pt-2 flex justify-center gap-2">
+            <div className="pt-2 flex flex-wrap justify-center gap-2">
               <Link to={`/matches/${matchId}`} className="rounded-lg bg-[#0F2544] px-4 py-2 text-sm font-semibold text-white">Open Match Centre</Link>
               <Link to={`/admin/matches/${matchId}`} className="rounded-lg border border-[#064E3B] px-4 py-2 text-sm font-semibold">Admin View</Link>
             </div>
@@ -526,7 +526,7 @@ export function ScoringWorkspacePage() {
                     type="button"
                     disabled={busy}
                     onClick={() => recordBall({ batterRuns: runs })}
-                    className={`tnum flex min-h-[64px] items-center justify-center rounded-xl border text-2xl font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                    className={`tnum flex min-h-[58px] sm:min-h-[64px] items-center justify-center rounded-xl border text-2xl font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50 ${
                       runs === 4
                         ? 'bg-[#076C50] text-white border-[#076C50] hover:bg-[#05523D]'
                         : runs === 6
@@ -547,7 +547,7 @@ export function ScoringWorkspacePage() {
                     setWicketForm({ type: 'BOWLED', dismissedPlayerId: strikerId, fielderId: '', isDirectHit: false, incomingBatterId: '' });
                     setWicketOpen(true);
                   }}
-                  className="min-h-[54px] rounded-xl bg-[#BE123C] text-sm font-bold text-white hover:bg-[#9F1239] cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[54px] rounded-xl bg-[#BE123C] text-sm font-bold text-white transition-transform active:scale-95 hover:bg-[#9F1239] cursor-pointer"
                 >
                   WICKET
                 </button>
@@ -565,7 +565,7 @@ export function ScoringWorkspacePage() {
                       setExtrasForm({ kind: ex.kind, runs: 1, batterRuns: 0 });
                       setExtrasOpen(true);
                     }}
-                    className="min-h-[54px] rounded-xl border border-[#FDE68A] bg-[#FEF3C7] text-sm font-bold text-[#78350F] hover:bg-[#FDE68A] cursor-pointer"
+                    className="min-h-[50px] sm:min-h-[54px] rounded-xl border border-[#FDE68A] bg-[#FEF3C7] text-sm font-bold text-[#78350F] transition-transform active:scale-95 hover:bg-[#FDE68A] cursor-pointer"
                   >
                     {ex.label}
                   </button>

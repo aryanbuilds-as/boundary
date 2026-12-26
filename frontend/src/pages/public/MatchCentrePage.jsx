@@ -170,7 +170,7 @@ export function MatchCentrePage() {
     <PublicLayout>
       <div className="space-y-6">
         {/* Hero Scoreboard */}
-        <section className="rounded-2xl border border-[#C4C6CF] bg-[#0F2544] p-5 text-white sm:p-7">
+        <section className="rounded-2xl border border-[#C4C6CF] bg-[#0F2544] p-4 text-white sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#D6E3FF]">
               <Link to={`/tournaments/${match.tournamentId?.slug || ''}`} className="font-semibold hover:underline">
@@ -200,24 +200,24 @@ export function MatchCentrePage() {
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-sm font-bold">{teamA.shortName}</span>
-                <span className="truncate text-lg font-semibold">{teamA.name}</span>
+          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 sm:gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-xs font-bold sm:h-11 sm:w-11 sm:text-sm">{teamA.shortName}</span>
+                <span className="truncate text-base font-semibold sm:text-lg">{teamA.name}</span>
               </div>
               <div className="text-right shrink-0">
-                <div className="tnum text-3xl font-bold sm:text-4xl">{scoreA.runs}/{scoreA.wickets}</div>
+                <div className="tnum text-2xl font-bold sm:text-4xl">{scoreA.runs}/{scoreA.wickets}</div>
                 <div className="tnum text-xs text-[#D6E3FF]">{scoreA.overs} ov</div>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-sm font-bold">{teamB.shortName}</span>
-                <span className="truncate text-lg font-semibold">{teamB.name}</span>
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 sm:gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-xs font-bold sm:h-11 sm:w-11 sm:text-sm">{teamB.shortName}</span>
+                <span className="truncate text-base font-semibold sm:text-lg">{teamB.name}</span>
               </div>
               <div className="text-right shrink-0">
-                <div className="tnum text-3xl font-bold sm:text-4xl">{scoreB.runs}/{scoreB.wickets}</div>
+                <div className="tnum text-2xl font-bold sm:text-4xl">{scoreB.runs}/{scoreB.wickets}</div>
                 <div className="tnum text-xs text-[#D6E3FF]">{scoreB.overs} ov</div>
               </div>
             </div>
@@ -252,7 +252,7 @@ export function MatchCentrePage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#C4C6CF] pb-2" role="tablist">
+        <div className="no-scrollbar scroll-x-touch flex gap-1.5 border-b border-[#C4C6CF] pb-2" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}

@@ -57,20 +57,20 @@ export function PermissionDenied({ message = 'You do not have permission to view
 export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`max-h-[90vh] w-full ${maxWidth} overflow-y-auto rounded-xl border border-[#C4C6CF] bg-white shadow-lg`}>
-        <div className="flex items-center justify-between border-b border-[#E3E2E5] px-5 py-4">
-          <h3 className="text-lg text-[#0F2544]">{title}</h3>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`safe-bottom max-h-[92dvh] w-full ${maxWidth} overflow-y-auto rounded-t-2xl border border-[#C4C6CF] bg-white shadow-xl sm:rounded-xl`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#E3E2E5] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+          <h3 className="min-w-0 truncate text-base sm:text-lg text-[#0F2544]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#44474E] hover:bg-[#EFEDF0] cursor-pointer"
+            className="shrink-0 rounded-lg p-1.5 text-[#44474E] hover:bg-[#EFEDF0] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 sm:p-5">{children}</div>
       </div>
     </div>
   );
