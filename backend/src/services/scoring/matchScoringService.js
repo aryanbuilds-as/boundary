@@ -7,9 +7,11 @@ import { ballsToOversString } from '../../utils/overs.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 
 async function loadPlayerMap(match, deliveries = [], extraIds = []) {
+  const xiA = match.playingXiTeamA || [];
+  const xiB = match.playingXiTeamB || [];
   const idSet = new Set([
-    ...(match.playingXiTeamA || []).map((p) => String(p.playerId)),
-    ...(match.playingXiTeamB || []).map((p) => String(p.playerId)),
+    ...xiA.map((p) => String(p.playerId)),
+    ...xiB.map((p) => String(p.playerId)),
     ...extraIds.filter(Boolean).map(String),
   ]);
   for (const d of deliveries) {
@@ -22,17 +24,19 @@ async function loadPlayerMap(match, deliveries = [], extraIds = []) {
     if (d.retiredHurt?.incomingBatterId) idSet.add(String(d.retiredHurt.incomingBatterId));
   }
 
-  // Fallback: also load tournament squad members if Playing XI wasn't locked
-  const teamIds = [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId].filter(Boolean);
-  if (teamIds.length > 0 && match.tournamentId) {
-    const squadRows = await TeamPlayer.find({
-      tournamentId: match.tournamentId?._id || match.tournamentId,
-      teamId: { $in: teamIds },
-      isActive: true,
-    })
-      .select('playerId')
-      .lean();
-    for (const r of squadRows) idSet.add(String(r.playerId));
+  // Only query TeamPlayer fallback when Playing XI isn't fully set (saves a DB round-trip per ball!)
+  if ((xiA.length === 0 || xiB.length === 0) && match.tournamentId) {
+    const teamIds = [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId].filter(Boolean);
+    if (teamIds.length > 0) {
+      const squadRows = await TeamPlayer.find({
+        tournamentId: match.tournamentId?._id || match.tournamentId,
+        teamId: { $in: teamIds },
+        isActive: true,
+      })
+        .select('playerId')
+        .lean();
+      for (const r of squadRows) idSet.add(String(r.playerId));
+    }
   }
 
   if (idSet.size === 0) return {};
@@ -52,15 +56,26 @@ function getAllowedXiSets(match, innings) {
   };
 }
 
-export async function syncInningsAndMatchSnapshot({ match, innings, io = null, actorUserId = null }) {
-  const deliveries = await Delivery.find({ inningsId: innings._id, isUndone: false })
-    .sort({ sequenceNumber: 1 })
-    .lean();
-  const playerMap = await loadPlayerMap(match, deliveries, [
-    innings.strikerId,
-    innings.nonStrikerId,
-    innings.bowlerId,
-  ]);
+export async function syncInningsAndMatchSnapshot({
+  match,
+  innings,
+  io = null,
+  actorUserId = null,
+  preloadedDeliveries = null,
+  preloadedPlayerMap = null,
+}) {
+  const deliveries =
+    preloadedDeliveries ||
+    (await Delivery.find({ inningsId: innings._id, isUndone: false })
+      .sort({ sequenceNumber: 1 })
+      .lean());
+  const playerMap =
+    preloadedPlayerMap ||
+    (await loadPlayerMap(match, deliveries, [
+      innings.strikerId,
+      innings.nonStrikerId,
+      innings.bowlerId,
+    ]));
 
   const state = replayInningsState({
     deliveries,
@@ -89,7 +104,6 @@ export async function syncInningsAndMatchSnapshot({ match, innings, io = null, a
     innings.completionReason = state.completionReason;
     innings.completedAt = new Date();
   }
-  await innings.save();
 
   // Update match lightweight summary
   const isTeamABatting = String(innings.battingTeamId) === String(match.teamAId);
@@ -115,8 +129,10 @@ export async function syncInningsAndMatchSnapshot({ match, innings, io = null, a
       match.targetRuns = state.totalRuns + 1;
       match.status = 'INNINGS_BREAK';
     } else if (innings.inningsNumber === 2) {
-      const inn1 = await Innings.findOne({ matchId: match._id, inningsNumber: 1 }).lean();
-      const teams = await Team.find({ _id: { $in: [match.teamAId, match.teamBId] } }).select('name').lean();
+      const [inn1, teams] = await Promise.all([
+        Innings.findOne({ matchId: match._id, inningsNumber: 1 }).lean(),
+        Team.find({ _id: { $in: [match.teamAId, match.teamBId] } }).select('name').lean(),
+      ]);
       const teamNames = {};
       for (const t of teams) teamNames[String(t._id)] = t.name;
 
@@ -132,11 +148,11 @@ export async function syncInningsAndMatchSnapshot({ match, innings, io = null, a
       matchJustCompleted = true;
     }
   }
-  await match.save();
 
-  // Recalculate MVP (provisional while live; auto-declares official MOTM on COMPLETED!)
-  const mvpRes = await recalculateAndPersistMatchMvp(match._id, { io, actorUserId });
+  // Persist innings and match in parallel (ONLY essential live score + scorecard state!)
+  await Promise.all([innings.save(), match.save()]);
 
+  // Broadcast live score + individual player stats + full scorecard IMMEDIATELY
   if (io) {
     io.to(`match:${match._id}`).emit('score:updated', {
       matchId: String(match._id),
@@ -195,26 +211,56 @@ export async function syncInningsAndMatchSnapshot({ match, innings, io = null, a
     }
   }
 
+  // Only calculate MVP & Man of the Match when the match is FINISHED (COMPLETED / ABANDONED).
+  // Zero MVP work happens during live ball-by-ball scoring!
+  let mvpRes = null;
+  if (match.status === 'COMPLETED' || match.status === 'ABANDONED') {
+    const mvpPreloaded =
+      innings.inningsNumber === 1
+        ? { match, innings: [innings.toObject()], deliveries, playerMap }
+        : { match, playerMap };
+    mvpRes = await recalculateAndPersistMatchMvp(match._id, {
+      io,
+      actorUserId,
+      preloaded: mvpPreloaded,
+    });
+  }
+
   return { state, innings, match, mvp: mvpRes };
 }
 
 export async function recordDeliveryEvent({ matchId, input, actorUserId, io = null }) {
-  const match = await Match.findById(matchId);
+  // Batch ALL independent initial reads into a single parallel round-trip
+  const [match, existing, initialInnings, activeDeliveries, lastDelivery] = await Promise.all([
+    Match.findById(matchId),
+    Delivery.findOne({ matchId, clientEventId: input.clientEventId }).lean(),
+    input.inningsId
+      ? Innings.findOne({ _id: input.inningsId, matchId })
+      : Promise.resolve(null),
+    input.inningsId
+      ? Delivery.find({ inningsId: input.inningsId, isUndone: false }).sort({ sequenceNumber: 1 }).lean()
+      : Promise.resolve(null),
+    input.inningsId
+      ? Delivery.findOne({ inningsId: input.inningsId }).sort({ sequenceNumber: -1 }).select('sequenceNumber').lean()
+      : Promise.resolve(null),
+  ]);
+
   if (!match) throw new NotFoundError('Match not found');
   if (match.status === 'COMPLETED' || match.status === 'ABANDONED') {
     throw new BadRequestError('Cannot record deliveries on a closed or abandoned match.');
   }
 
   // Idempotency check: reject/return existing delivery for duplicate clientEventId
-  const existing = await Delivery.findOne({ matchId, clientEventId: input.clientEventId }).lean();
   if (existing) {
-    const innings = await Innings.findById(existing.inningsId).lean();
-    return { duplicate: true, delivery: existing, innings };
+    const existingInnings = initialInnings && String(initialInnings._id) === String(existing.inningsId)
+      ? initialInnings.toObject()
+      : await Innings.findById(existing.inningsId).lean();
+    return { duplicate: true, delivery: existing, innings: existingInnings };
   }
 
-  const innings = input.inningsId
-    ? await Innings.findOne({ _id: input.inningsId, matchId })
-    : await Innings.findOne({ matchId, inningsNumber: match.currentInningsNumber || 1 });
+  const innings =
+    initialInnings ||
+    (await Innings.findOne({ matchId, inningsNumber: match.currentInningsNumber || 1 }));
 
   if (!innings) throw new NotFoundError('Active innings not found. Start an innings before scoring.');
   if (innings.status === 'COMPLETED') {
@@ -298,66 +344,72 @@ export async function recordDeliveryEvent({ matchId, input, actorUserId, io = nu
         wicket: null,
       }
     : normalizeDeliveryEvent({ ...input, strikerId, nonStrikerId, bowlerId }, match.rules);
-  // Always derive next sequenceNumber from ALL deliveries (including undone) so numbers stay strictly monotonic
-  const lastDelivery = await Delivery.findOne({ inningsId: innings._id })
-    .sort({ sequenceNumber: -1 })
-    .select('sequenceNumber')
-    .lean();
-  const nextSeq = Math.max(innings.lastSequenceNumber || 0, lastDelivery?.sequenceNumber || 0) + 1;
+
+  // If inningsId wasn't passed in the request, fetch deliveries/lastDelivery now
+  const [resolvedDeliveries, resolvedLast] = activeDeliveries
+    ? [activeDeliveries, lastDelivery]
+    : await Promise.all([
+        Delivery.find({ inningsId: innings._id, isUndone: false }).sort({ sequenceNumber: 1 }).lean(),
+        Delivery.findOne({ inningsId: innings._id }).sort({ sequenceNumber: -1 }).select('sequenceNumber').lean(),
+      ]);
+
+  const nextSeq = Math.max(innings.lastSequenceNumber || 0, resolvedLast?.sequenceNumber || 0) + 1;
   const overNumber = Math.floor((innings.legalBalls || 0) / 6);
   const ballInOver = ((innings.legalBalls || 0) % 6) + 1;
   const overLabel = `${overNumber}.${ballInOver}`;
 
-  const delivery = await Delivery.create({
-    matchId: match._id,
-    inningsId: innings._id,
-    sequenceNumber: nextSeq,
-    overNumber,
-    ballInOver,
-    strikerId,
-    nonStrikerId,
-    bowlerId,
-    batterRuns: normalized.batterRuns,
-    overthrowRuns: normalized.overthrowRuns,
-    extras: normalized.extras,
-    totalRuns: normalized.totalRuns,
-    isLegalDelivery: normalized.isLegalDelivery,
-    isBoundaryFour: normalized.isBoundaryFour,
-    isBoundarySix: normalized.isBoundarySix,
-    wicket: normalized.wicket,
-    retiredHurt: isRetiredHurtEvent
-      ? {
-          batterPlayerId: input.retiredHurt.batterPlayerId,
-          incomingBatterId: input.retiredHurt.incomingBatterId,
-          reason: input.retiredHurt.reason || null,
-        }
-      : undefined,
-    runSaved: input.runSaved || undefined,
-    contextBefore: {
-      runs: innings.totalRuns || 0,
-      wickets: innings.wickets || 0,
-      legalBalls: innings.legalBalls || 0,
-      targetRuns: innings.targetRuns ?? null,
-      oversLimit: innings.oversLimit,
-    },
-    clientEventId: input.clientEventId,
-    createdByUserId: actorUserId,
-  });
+  // Create delivery AND load player names once in parallel!
+  const [delivery, playerMap] = await Promise.all([
+    Delivery.create({
+      matchId: match._id,
+      inningsId: innings._id,
+      sequenceNumber: nextSeq,
+      overNumber,
+      ballInOver,
+      strikerId,
+      nonStrikerId,
+      bowlerId,
+      batterRuns: normalized.batterRuns,
+      overthrowRuns: normalized.overthrowRuns,
+      extras: normalized.extras,
+      totalRuns: normalized.totalRuns,
+      isLegalDelivery: normalized.isLegalDelivery,
+      isBoundaryFour: normalized.isBoundaryFour,
+      isBoundarySix: normalized.isBoundarySix,
+      wicket: normalized.wicket,
+      retiredHurt: isRetiredHurtEvent
+        ? {
+            batterPlayerId: input.retiredHurt.batterPlayerId,
+            incomingBatterId: input.retiredHurt.incomingBatterId,
+            reason: input.retiredHurt.reason || null,
+          }
+        : undefined,
+      runSaved: input.runSaved || undefined,
+      contextBefore: {
+        runs: innings.totalRuns || 0,
+        wickets: innings.wickets || 0,
+        legalBalls: innings.legalBalls || 0,
+        targetRuns: innings.targetRuns ?? null,
+        oversLimit: innings.oversLimit,
+      },
+      clientEventId: input.clientEventId,
+      createdByUserId: actorUserId,
+    }),
+    loadPlayerMap(match, resolvedDeliveries, [
+      strikerId,
+      nonStrikerId,
+      bowlerId,
+      normalized.wicket?.dismissedPlayerId,
+      normalized.wicket?.fielderId,
+      input.retiredHurt?.batterPlayerId,
+      input.retiredHurt?.incomingBatterId,
+    ]),
+  ]);
 
-  // Update active match status to LIVE if needed
   if (match.status !== 'LIVE') {
     match.status = 'LIVE';
   }
 
-  // Generate factual commentary with real player names
-  const playerMap = await loadPlayerMap(match, [delivery], [
-    strikerId,
-    nonStrikerId,
-    bowlerId,
-    normalized.wicket?.fielderId,
-    input.retiredHurt?.batterPlayerId,
-    input.retiredHurt?.incomingBatterId,
-  ]);
   const commData = isRetiredHurtEvent
     ? {
         overLabel,
@@ -371,28 +423,20 @@ export async function recordDeliveryEvent({ matchId, input, actorUserId, io = nu
         bowlerName: playerMap[String(bowlerId)]?.fullName,
         fielderName: normalized.wicket?.fielderId ? playerMap[String(normalized.wicket.fielderId)]?.fullName : null,
       });
-  const commentary = await Commentary.create({
-    matchId: match._id,
-    inningsId: innings._id,
-    deliveryId: delivery._id,
-    ...commData,
-    isAuto: true,
-    createdByUserId: actorUserId,
-  });
 
-  const synced = await syncInningsAndMatchSnapshot({ match, innings, io, actorUserId });
+  const allInningsDeliveries = [...resolvedDeliveries, delivery.toObject()];
 
-  await recordActivity({
+  // Fast critical path: ONLY update & persist live score + player stats + full scorecard!
+  const synced = await syncInningsAndMatchSnapshot({
+    match,
+    innings,
+    io,
     actorUserId,
-    tournamentId: match.tournamentId,
-    matchId: match._id,
-    entityType: 'Delivery',
-    entityId: delivery._id,
-    action: 'DELIVERY_RECORDED',
-    summary: `Recorded ${overLabel} (${normalized.totalRuns} run${normalized.totalRuns === 1 ? '' : 's'}${normalized.wicket ? ', WICKET' : ''})`,
-    after: { sequenceNumber: nextSeq, totalRuns: normalized.totalRuns, isLegalDelivery: normalized.isLegalDelivery, wicket: normalized.wicket?.type || null },
+    preloadedDeliveries: allInningsDeliveries,
+    preloadedPlayerMap: playerMap,
   });
 
+  // Emit ball/wicket/over events right away
   if (io) {
     io.to(`match:${match._id}`).emit('ball:recorded', {
       matchId: String(match._id),
@@ -400,7 +444,6 @@ export async function recordDeliveryEvent({ matchId, input, actorUserId, io = nu
       sequenceNumber: delivery.sequenceNumber,
       delivery,
     });
-    io.to(`match:${match._id}`).emit('commentary:added', commentary);
     if (normalized.wicket) {
       io.to(`match:${match._id}`).emit('wicket:fallen', {
         matchId: String(match._id),
@@ -418,7 +461,33 @@ export async function recordDeliveryEvent({ matchId, input, actorUserId, io = nu
     }
   }
 
-  return { duplicate: false, delivery, commentary, ...synced };
+  // Non-blocking background persistence for commentary & activity audit log
+  // (keeps live umpire scoring fast as hell without blocking the HTTP response)
+  Commentary.create({
+    matchId: match._id,
+    inningsId: innings._id,
+    deliveryId: delivery._id,
+    ...commData,
+    isAuto: true,
+    createdByUserId: actorUserId,
+  })
+    .then((createdCommentary) => {
+      if (io) io.to(`match:${match._id}`).emit('commentary:added', createdCommentary);
+    })
+    .catch(() => {});
+
+  recordActivity({
+    actorUserId,
+    tournamentId: match.tournamentId,
+    matchId: match._id,
+    entityType: 'Delivery',
+    entityId: delivery._id,
+    action: 'DELIVERY_RECORDED',
+    summary: `Recorded ${overLabel} (${normalized.totalRuns} run${normalized.totalRuns === 1 ? '' : 's'}${normalized.wicket ? ', WICKET' : ''})`,
+    after: { sequenceNumber: nextSeq, totalRuns: normalized.totalRuns, isLegalDelivery: normalized.isLegalDelivery, wicket: normalized.wicket?.type || null },
+  }).catch(() => {});
+
+  return { duplicate: false, delivery, ...synced };
 }
 
 export async function undoDeliveryEvent({ matchId, deliveryId, actorUserId, reason = '', io = null }) {

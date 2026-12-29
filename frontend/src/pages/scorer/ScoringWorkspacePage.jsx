@@ -39,9 +39,20 @@ export function ScoringWorkspacePage() {
 
   // Modals
   const [wicketOpen, setWicketOpen] = useState(false);
-  const [wicketForm, setWicketForm] = useState({ type: 'BOWLED', dismissedPlayerId: '', fielderId: '', isDirectHit: false, incomingBatterId: '' });
+  const [wicketForm, setWicketForm] = useState({
+    type: 'BOWLED',
+    dismissedPlayerId: '',
+    fielderId: '',
+    isDirectHit: false,
+    incomingBatterId: '',
+    completedRuns: 0,
+    runType: 'bat', // 'bat' | 'bye' | 'legBye' | 'wide' | 'noBall'
+    incomingBatterOnStrike: 'auto', // 'auto' | 'yes' | 'no'
+  });
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [extrasForm, setExtrasForm] = useState({ kind: 'wide', runs: 1, batterRuns: 0 });
+  const [overthrowOpen, setOverthrowOpen] = useState(false);
+  const [overthrowForm, setOverthrowForm] = useState({ runType: 'bat', originalRuns: 2, overthrowRuns: 1 });
   const [commOpen, setCommOpen] = useState(false);
   const [commText, setCommText] = useState('');
   // Retired hurt modal
@@ -119,6 +130,60 @@ export function ScoringWorkspacePage() {
     }
   };
 
+  // Helper: patch local `live` state directly from API mutation responses (eliminates redundant GET /live round-trips)
+  const patchLiveFromResponse = useCallback((data, { preserveTeams = true } = {}) => {
+    const updatedInn = data?.innings;
+    const updatedMatch = data?.match;
+    const st = data?.state;
+    if (!updatedInn && !updatedMatch) return false;
+
+    setLive((prev) => {
+      if (!prev) return prev;
+      const nextInnings = [...(prev.innings || [])];
+      if (updatedInn) {
+        const idx = nextInnings.findIndex(
+          (i) => String(i._id) === String(updatedInn._id) || i.inningsNumber === updatedInn.inningsNumber
+        );
+        if (idx >= 0) {
+          nextInnings[idx] = { ...nextInnings[idx], ...updatedInn };
+        } else {
+          nextInnings.push(updatedInn);
+        }
+      }
+      // Preserve populated team objects (teamAId, teamBId, tournamentId) when backend returns raw ObjectIds
+      const nextMatch = updatedMatch
+        ? {
+            ...prev.match,
+            ...updatedMatch,
+            teamAId: preserveTeams && typeof updatedMatch.teamAId !== 'object' ? prev.match.teamAId : updatedMatch.teamAId ?? prev.match.teamAId,
+            teamBId: preserveTeams && typeof updatedMatch.teamBId !== 'object' ? prev.match.teamBId : updatedMatch.teamBId ?? prev.match.teamBId,
+            tournamentId: preserveTeams && typeof updatedMatch.tournamentId !== 'object' ? prev.match.tournamentId : updatedMatch.tournamentId ?? prev.match.tournamentId,
+          }
+        : prev.match;
+
+      const updated = { ...prev, match: nextMatch, innings: nextInnings };
+      cacheMatchSnapshot(matchId, updated).catch(() => {});
+      return updated;
+    });
+
+    const latestInn = updatedInn;
+    if (latestInn && latestInn.status === 'COMPLETED' && latestInn.inningsNumber === 1) {
+      setStartBatTeam(String(latestInn.bowlingTeamId));
+      setStrikerId('');
+      setNonStrikerId('');
+      setBowlerId('');
+    } else if (st) {
+      setStrikerId(String(st.strikerId || latestInn?.strikerId || ''));
+      setNonStrikerId(String(st.nonStrikerId || latestInn?.nonStrikerId || ''));
+      setBowlerId(String(st.bowlerId || latestInn?.bowlerId || ''));
+    } else if (latestInn) {
+      setStrikerId(latestInn.strikerId ? String(latestInn.strikerId) : '');
+      setNonStrikerId(latestInn.nonStrikerId ? String(latestInn.nonStrikerId) : '');
+      setBowlerId(latestInn.bowlerId ? String(latestInn.bowlerId) : '');
+    }
+    return true;
+  }, [matchId]);
+
   const recordBall = async (payload) => {
     const activeInn = live?.innings?.[live.innings.length - 1];
     if (!activeInn) {
@@ -146,20 +211,148 @@ export function ScoringWorkspacePage() {
       return;
     }
 
+    // Optimistic UI update for standard legal run buttons (0-6) so umpire sees instant feedback (<16ms)
+    const isSimpleRun =
+      typeof payload.batterRuns === 'number' &&
+      !payload.wicket &&
+      !payload.isWide &&
+      !payload.isNoBall &&
+      !payload.extras &&
+      !payload.retiredHurt;
+
+    const prevLiveSnapshot = live;
+    const prevStriker = strikerId;
+    const prevNonStriker = nonStrikerId;
+    const prevBowler = bowlerId;
+
+    if (isSimpleRun) {
+      const runs = payload.batterRuns;
+      const nextLegalBalls = (activeInn.legalBalls || 0) + 1;
+      const nextTotalRuns = (activeInn.totalRuns || 0) + runs;
+      const nextOversStr = `${Math.floor(nextLegalBalls / 6)}.${nextLegalBalls % 6}`;
+      const nextCrr = nextLegalBalls > 0 ? Number(((nextTotalRuns / nextLegalBalls) * 6).toFixed(2)) : 0;
+      const nextBallInOver = ((activeInn.legalBalls || 0) % 6) + 1;
+      const nextOverNum = Math.floor((activeInn.legalBalls || 0) / 6);
+      const isOverEnd = nextLegalBalls % 6 === 0;
+      const swapForRuns = runs % 2 === 1;
+      const shouldSwap = swapForRuns !== isOverEnd;
+
+      const optDelivery = {
+        deliveryId: eventPayload.clientEventId,
+        sequenceNumber: (activeInn.lastSequenceNumber || 0) + 1,
+        overLabel: `${nextOverNum}.${nextBallInOver}`,
+        badgeLabel: runs === 0 ? '•' : String(runs),
+        isSix: runs === 6,
+        isFour: runs === 4,
+        isWicket: false,
+        isExtra: false,
+      };
+
+      setLive((prev) => {
+        if (!prev) return prev;
+        const nextInnings = prev.innings.map((inn) => {
+          if (String(inn._id) !== String(activeInn._id)) return inn;
+
+          // Optimistically update striker individual batting stats (runs, balls, 4s, 6s, SR)
+          const prevBatting = inn.scorecard?.batting || [];
+          const hasStriker = prevBatting.some((b) => String(b.playerId) === String(prevStriker));
+          const nextBatting = hasStriker
+            ? prevBatting.map((b) => {
+                if (String(b.playerId) !== String(prevStriker)) return b;
+                const bRuns = (b.runs || 0) + runs;
+                const bBalls = (b.balls || 0) + 1;
+                return {
+                  ...b,
+                  runs: bRuns,
+                  balls: bBalls,
+                  fours: (b.fours || 0) + (runs === 4 ? 1 : 0),
+                  sixes: (b.sixes || 0) + (runs === 6 ? 1 : 0),
+                  strikeRate: bBalls > 0 ? Number(((bRuns / bBalls) * 100).toFixed(1)) : 0,
+                };
+              })
+            : [
+                ...prevBatting,
+                {
+                  playerId: prevStriker,
+                  name: prev.players?.[String(prevStriker)]?.fullName || 'Batter',
+                  runs,
+                  balls: 1,
+                  fours: runs === 4 ? 1 : 0,
+                  sixes: runs === 6 ? 1 : 0,
+                  strikeRate: runs * 100,
+                  isOut: false,
+                  isRetiredHurt: false,
+                },
+              ];
+
+          // Optimistically update bowler figures (overs, runsConceded, economy)
+          const prevBowling = inn.scorecard?.bowling || [];
+          const hasBowler = prevBowling.some((bw) => String(bw.playerId) === String(prevBowler));
+          const nextBowling = hasBowler
+            ? prevBowling.map((bw) => {
+                if (String(bw.playerId) !== String(prevBowler)) return bw;
+                const bwBalls = (bw.legalBalls ?? (Math.floor(Number(bw.overs || 0)) * 6 + Math.round((Number(bw.overs || 0) % 1) * 10))) + 1;
+                const bwRuns = (bw.runsConceded || 0) + runs;
+                return {
+                  ...bw,
+                  legalBalls: bwBalls,
+                  overs: `${Math.floor(bwBalls / 6)}.${bwBalls % 6}`,
+                  runsConceded: bwRuns,
+                  economy: bwBalls > 0 ? Number(((bwRuns / bwBalls) * 6).toFixed(2)) : 0,
+                };
+              })
+            : prevBowling;
+
+          return {
+            ...inn,
+            totalRuns: nextTotalRuns,
+            legalBalls: nextLegalBalls,
+            strikerId: shouldSwap ? prevNonStriker : prevStriker,
+            nonStrikerId: shouldSwap ? prevStriker : prevNonStriker,
+            scorecard: {
+              ...inn.scorecard,
+              batting: nextBatting,
+              bowling: nextBowling,
+              recentDeliveries: [...(inn.scorecard?.recentDeliveries || []).slice(-11), optDelivery],
+            },
+          };
+        });
+        return {
+          ...prev,
+          innings: nextInnings,
+          match: {
+            ...prev.match,
+            summary: {
+              ...prev.match.summary,
+              currentRunRate: nextCrr,
+              runsNeeded: activeInn.targetRuns ? Math.max(0, activeInn.targetRuns - nextTotalRuns) : prev.match.summary?.runsNeeded,
+              ballsRemaining: Math.max(0, (activeInn.oversLimit || 20) * 6 - nextLegalBalls),
+              overs: nextOversStr,
+            },
+          },
+        };
+      });
+      if (shouldSwap) {
+        setStrikerId(prevNonStriker);
+        setNonStrikerId(prevStriker);
+      }
+    }
+
     try {
       const res = await api.post(`/matches/${matchId}/deliveries`, eventPayload);
-      const st = res.data.data?.state;
-      const prevBowler = bowlerId || (st?.bowlerId ? String(st.bowlerId) : '');
-      if (st) {
-        setStrikerId(st.strikerId || strikerId);
-        setNonStrikerId(st.nonStrikerId || nonStrikerId);
-        setBowlerId(st.bowlerId || bowlerId);
+      const data = res.data.data;
+      const st = data?.state;
+      const usedBowler = prevBowler || (st?.bowlerId ? String(st.bowlerId) : '');
+
+      // Patch state directly from server response — NO redundant GET /live!
+      if (!patchLiveFromResponse(data)) {
+        await loadSnapshot();
       }
-      await loadSnapshot();
+
       if (st?.overJustCompleted && !st?.isCompleted) {
         setOverSummary({
           completedOver: Math.floor((st.legalBalls || 0) / 6),
-          prevBowlerId: String(prevBowler),
+          prevBowlerId: String(usedBowler),
           nextStrikerId: String(st.strikerId || ''),
           nextNonStrikerId: String(st.nonStrikerId || ''),
         });
@@ -170,6 +363,13 @@ export function ScoringWorkspacePage() {
         setToast('Delivery recorded.');
       }
     } catch (err) {
+      // Roll back optimistic preview on failure
+      if (isSimpleRun) {
+        setLive(prevLiveSnapshot);
+        setStrikerId(prevStriker);
+        setNonStrikerId(prevNonStriker);
+        setBowlerId(prevBowler);
+      }
       if (!err.response) {
         // Network dropped mid-request -> queue safely with SAME clientEventId!
         await enqueueDelivery(matchId, eventPayload);
@@ -199,7 +399,7 @@ export function ScoringWorkspacePage() {
     }
     setBusy(true);
     try {
-      await api.post(`/matches/${matchId}/innings`, {
+      const res = await api.post(`/matches/${matchId}/innings`, {
         inningsNumber: innNumber,
         battingTeamId: batId,
         bowlingTeamId: bowlId,
@@ -208,7 +408,9 @@ export function ScoringWorkspacePage() {
         bowlerId,
         oversLimit: match.oversPerInnings,
       });
-      await loadSnapshot();
+      if (!patchLiveFromResponse(res.data.data)) {
+        await loadSnapshot();
+      }
       setToast(`Innings ${innNumber} started.`);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -224,8 +426,10 @@ export function ScoringWorkspacePage() {
     if (!window.confirm(`Undo delivery ${last.overLabel} (${last.badgeLabel})? Score and MVP will recalculate.`)) return;
     setBusy(true);
     try {
-      await api.post(`/matches/${matchId}/deliveries/${last.deliveryId}/undo`, { reason: 'Undo last ball from scoring console' });
-      await loadSnapshot();
+      const res = await api.post(`/matches/${matchId}/deliveries/${last.deliveryId}/undo`, { reason: 'Undo last ball from scoring console' });
+      if (!patchLiveFromResponse(res.data.data)) {
+        await loadSnapshot();
+      }
       setToast('Last delivery undone.');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -240,8 +444,27 @@ export function ScoringWorkspacePage() {
     setError('');
     setToast('');
     try {
-      await api.post(`/matches/${matchId}/innings/reopen-previous`);
-      await loadSnapshot();
+      const res = await api.post(`/matches/${matchId}/innings/reopen-previous`);
+      // Remove Innings 2 locally and restore reopened Innings 1 directly from response
+      if (res.data.data?.innings) {
+        setLive((prev) => {
+          if (!prev) return prev;
+          const nextInnings = [res.data.data.innings];
+          const nextMatch = {
+            ...prev.match,
+            ...res.data.data.match,
+            teamAId: prev.match.teamAId,
+            teamBId: prev.match.teamBId,
+            tournamentId: prev.match.tournamentId,
+          };
+          return { ...prev, match: nextMatch, innings: nextInnings };
+        });
+        setStrikerId(res.data.data.innings.strikerId ? String(res.data.data.innings.strikerId) : '');
+        setNonStrikerId(res.data.data.innings.nonStrikerId ? String(res.data.data.innings.nonStrikerId) : '');
+        setBowlerId(res.data.data.innings.bowlerId ? String(res.data.data.innings.bowlerId) : '');
+      } else {
+        await loadSnapshot();
+      }
       setToast('Returned to Innings 1. Click "Undo last" if you need to edit the closing delivery.');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -317,6 +540,7 @@ export function ScoringWorkspacePage() {
   );
   const strikerStat = battingStatsMap.get(String(strikerId));
   const nonStrikerStat = battingStatsMap.get(String(nonStrikerId));
+  const bowlerStat = (activeInn?.scorecard?.bowling || []).find((bw) => String(bw.playerId) === String(bowlerId));
 
   const hasConflict = queued.some((q) => q.status === 'CONFLICT');
   const syncBadgeStatus = !isOnline ? 'OFFLINE' : syncing ? 'SYNCING' : hasConflict ? 'CONFLICT' : queued.length > 0 ? 'PENDING' : 'SYNCED';
@@ -470,6 +694,9 @@ export function ScoringWorkspacePage() {
                 <div className="mt-0.5 truncate text-sm font-bold text-[#0F2544]">
                   {players?.[strikerId]?.fullName || 'Batter'} *
                 </div>
+                <div className="tnum mt-0.5 text-[11px] text-[#44474E]">
+                  4s: {strikerStat?.fours || 0} · 6s: {strikerStat?.sixes || 0} · SR {Number(strikerStat?.strikeRate || 0).toFixed(1)}
+                </div>
               </div>
 
               {/* Locked Non-striker Card */}
@@ -483,11 +710,21 @@ export function ScoringWorkspacePage() {
                 <div className="mt-0.5 truncate text-sm font-semibold text-[#1B1B1E]">
                   {players?.[nonStrikerId]?.fullName || 'Batter'}
                 </div>
+                <div className="tnum mt-0.5 text-[11px] text-[#44474E]">
+                  4s: {nonStrikerStat?.fours || 0} · 6s: {nonStrikerStat?.sixes || 0} · SR {Number(nonStrikerStat?.strikeRate || 0).toFixed(1)}
+                </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#44474E]">Bowler</label>
-                <select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-2.5 py-2 text-sm font-semibold">
+                <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#44474E]">
+                  <label htmlFor="live-bowler-select">Bowler</label>
+                  {bowlerStat && (
+                    <span className="tnum text-[#0F2544]">
+                      {bowlerStat.overs}-{bowlerStat.maidens}-{bowlerStat.runsConceded}-{bowlerStat.wickets}
+                    </span>
+                  )}
+                </div>
+                <select id="live-bowler-select" value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-2.5 py-2 text-sm font-semibold">
                   {bowlingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
                 </select>
               </div>
@@ -539,12 +776,21 @@ export function ScoringWorkspacePage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    setWicketForm({ type: 'BOWLED', dismissedPlayerId: strikerId, fielderId: '', isDirectHit: false, incomingBatterId: '' });
+                    setWicketForm({
+                      type: 'BOWLED',
+                      dismissedPlayerId: strikerId,
+                      fielderId: '',
+                      isDirectHit: false,
+                      incomingBatterId: '',
+                      completedRuns: 0,
+                      runType: 'bat',
+                      incomingBatterOnStrike: 'auto',
+                    });
                     setWicketOpen(true);
                   }}
                   className="min-h-[50px] sm:min-h-[54px] rounded-xl bg-[#BE123C] text-sm font-bold text-white transition-transform active:scale-95 hover:bg-[#9F1239] cursor-pointer"
@@ -570,6 +816,17 @@ export function ScoringWorkspacePage() {
                     {ex.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setOverthrowForm({ runType: 'bat', originalRuns: 2, overthrowRuns: 1 });
+                    setOverthrowOpen(true);
+                  }}
+                  className="min-h-[50px] sm:min-h-[54px] rounded-xl border border-[#BFDBFE] bg-[#DBEAFE] text-sm font-bold text-[#1E3A8A] transition-transform active:scale-95 hover:bg-[#BFDBFE] cursor-pointer"
+                >
+                  Overthrow
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E3E2E5] sm:grid-cols-5">
@@ -591,9 +848,21 @@ export function ScoringWorkspacePage() {
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    const tmp = strikerId;
-                    setStrikerId(nonStrikerId);
-                    setNonStrikerId(tmp);
+                    const nextStriker = nonStrikerId;
+                    const nextNonStriker = strikerId;
+                    setStrikerId(nextStriker);
+                    setNonStrikerId(nextNonStriker);
+                    setLive((prev) => {
+                      if (!prev) return prev;
+                      return {
+                        ...prev,
+                        innings: prev.innings.map((inn, i) =>
+                          i === prev.innings.length - 1
+                            ? { ...inn, strikerId: nextStriker, nonStrikerId: nextNonStriker }
+                            : inn
+                        ),
+                      };
+                    });
                   }}
                 >
                   <ArrowLeftRight className="h-4 w-4" /> Swap strike
@@ -649,6 +918,45 @@ export function ScoringWorkspacePage() {
               )}
             </div>
           )}
+          {wicketForm.type === 'RUN_OUT' && (
+            <div className="space-y-3 rounded-lg border border-[#FDE68A] bg-[#FEF3C7]/60 p-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#78350F]">
+                  Runs completed before run-out (e.g. 1 if out running the 2nd)
+                </label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[0, 1, 2, 3, 4].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setWicketForm({ ...wicketForm, completedRuns: r })}
+                      className={`tnum rounded-lg border py-1.5 text-sm font-bold cursor-pointer ${
+                        Number(wicketForm.completedRuns) === r
+                          ? 'bg-[#0F2544] text-white border-[#0F2544]'
+                          : 'bg-white text-[#1B1B1E] border-[#C4C6CF]'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#78350F]">How were those runs scored?</label>
+                <select
+                  value={wicketForm.runType}
+                  onChange={(e) => setWicketForm({ ...wicketForm, runType: e.target.value })}
+                  className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-1.5 text-xs font-semibold"
+                >
+                  <option value="bat">Off the bat (legal ball)</option>
+                  <option value="bye">Bye (legal ball, not charged to bowler)</option>
+                  <option value="legBye">Leg-bye (legal ball, not charged to bowler)</option>
+                  <option value="wide">Wide + {wicketForm.completedRuns} run(s) taken</option>
+                  <option value="noBall">No-ball + {wicketForm.completedRuns} batter run(s)</option>
+                </select>
+              </div>
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-semibold">Incoming batter (optional if all out)</label>
             <select value={wicketForm.incomingBatterId} onChange={(e) => setWicketForm({ ...wicketForm, incomingBatterId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
@@ -663,21 +971,55 @@ export function ScoringWorkspacePage() {
               <p className="mt-1 text-[11px] text-[#44474E]">Players who are already OUT are excluded and cannot bat again.</p>
             )}
           </div>
+          {wicketForm.incomingBatterId && ['RUN_OUT', 'CAUGHT'].includes(wicketForm.type) && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Who faces the next ball? (before end-of-over swap)</label>
+              <select
+                value={wicketForm.incomingBatterOnStrike}
+                onChange={(e) => setWicketForm({ ...wicketForm, incomingBatterOnStrike: e.target.value })}
+                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-xs font-semibold"
+              >
+                <option value="auto">
+                  Auto (cricket rule{wicketForm.type === 'CAUGHT' ? ' — new batter on strike' : ''})
+                </option>
+                <option value="yes">New incoming batter on strike</option>
+                <option value="no">Surviving batter on strike</option>
+              </select>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setWicketOpen(false)}>Cancel</Button>
             <Button
               variant="destructive"
               onClick={async () => {
-                await recordBall({
-                  batterRuns: 0,
+                const cRuns = wicketForm.type === 'RUN_OUT' ? Number(wicketForm.completedRuns || 0) : 0;
+                const rType = wicketForm.type === 'RUN_OUT' ? wicketForm.runType : 'bat';
+                const payload = {
+                  batterRuns: rType === 'bat' || rType === 'noBall' ? cRuns : 0,
+                  isWide: rType === 'wide',
+                  isNoBall: rType === 'noBall',
+                  extras: {
+                    wide: rType === 'wide' ? 1 + cRuns : 0,
+                    noBall: rType === 'noBall' ? 1 : 0,
+                    bye: rType === 'bye' ? cRuns : 0,
+                    legBye: rType === 'legBye' ? cRuns : 0,
+                    penalty: 0,
+                  },
                   wicket: {
                     type: wicketForm.type,
                     dismissedPlayerId: wicketForm.dismissedPlayerId,
                     fielderId: wicketForm.fielderId || null,
                     isDirectHit: wicketForm.isDirectHit,
                     incomingBatterId: wicketForm.incomingBatterId || null,
+                    incomingBatterOnStrike:
+                      wicketForm.incomingBatterOnStrike === 'yes'
+                        ? true
+                        : wicketForm.incomingBatterOnStrike === 'no'
+                          ? false
+                          : null,
                   },
-                });
+                };
+                await recordBall(payload);
                 setWicketOpen(false);
               }}
             >
@@ -688,44 +1030,169 @@ export function ScoringWorkspacePage() {
       </Modal>
 
       {/* Extras Modal */}
-      <Modal open={extrasOpen} onClose={() => setExtrasOpen(false)} title={`Record ${extrasForm.kind}`}>
-        <div className="space-y-3 text-sm">
-          <div>
-            <label className="mb-1 block text-xs font-semibold">Extra runs</label>
-            <input type="number" min={1} max={10} value={extrasForm.runs} onChange={(e) => setExtrasForm({ ...extrasForm, runs: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
-          </div>
-          {extrasForm.kind === 'noBall' && (
-            <div>
-              <label className="mb-1 block text-xs font-semibold">Batter runs off no-ball</label>
-              <input type="number" min={0} max={6} value={extrasForm.batterRuns} onChange={(e) => setExtrasForm({ ...extrasForm, batterRuns: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
+      <Modal open={extrasOpen} onClose={() => setExtrasOpen(false)} title={`Record ${extrasForm.kind === 'legBye' ? 'Leg-bye' : extrasForm.kind === 'noBall' ? 'No-ball' : extrasForm.kind}`}>
+        {(() => {
+          const exRuns = Number(extrasForm.runs || 0);
+          const batRunsOffNb = extrasForm.kind === 'noBall' ? Number(extrasForm.batterRuns || 0) : 0;
+          const totalAdded = exRuns + batRunsOffNb;
+          const runningRuns =
+            extrasForm.kind === 'wide'
+              ? Math.max(0, exRuns - 1)
+              : extrasForm.kind === 'noBall'
+                ? batRunsOffNb
+                : exRuns;
+          const willSwap = runningRuns % 2 === 1;
+          return (
+            <div className="space-y-3 text-sm">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  {extrasForm.kind === 'wide'
+                    ? 'Total wide runs (1 = normal wide, 2 = wide + 1 run taken, etc.)'
+                    : extrasForm.kind === 'noBall'
+                      ? 'No-ball penalty runs (usually 1)'
+                      : `${extrasForm.kind === 'legBye' ? 'Leg-bye' : 'Bye'} runs taken`}
+                </label>
+                <input type="number" min={1} max={10} value={extrasForm.runs} onChange={(e) => setExtrasForm({ ...extrasForm, runs: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
+              </div>
+              {extrasForm.kind === 'noBall' && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Batter runs off no-ball</label>
+                  <input type="number" min={0} max={6} value={extrasForm.batterRuns} onChange={(e) => setExtrasForm({ ...extrasForm, batterRuns: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F5F3F6] p-3 text-xs text-[#44474E]">
+                <span>
+                  Total runs added: <strong className="tnum text-[#0F2544]">{totalAdded}</strong>
+                </span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#EFEDF0] text-[#44474E]'}`}>
+                  Strike swap: {willSwap ? 'YES (auto)' : 'NO'}
+                </span>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setExtrasOpen(false)}>Cancel</Button>
+                <Button
+                  onClick={async () => {
+                    await recordBall({
+                      batterRuns: extrasForm.kind === 'noBall' ? batRunsOffNb : 0,
+                      isWide: extrasForm.kind === 'wide',
+                      isNoBall: extrasForm.kind === 'noBall',
+                      extras: {
+                        wide: extrasForm.kind === 'wide' ? exRuns : 0,
+                        noBall: extrasForm.kind === 'noBall' ? exRuns : 0,
+                        bye: extrasForm.kind === 'bye' ? exRuns : 0,
+                        legBye: extrasForm.kind === 'legBye' ? exRuns : 0,
+                        penalty: 0,
+                      },
+                    });
+                    setExtrasOpen(false);
+                  }}
+                >
+                  Confirm Extra
+                </Button>
+              </div>
             </div>
-          )}
-          <div className="rounded-lg bg-[#F5F3F6] p-3 text-xs text-[#44474E]">
-            Total runs added: <strong className="tnum text-[#0F2544]">{Number(extrasForm.runs) + (extrasForm.kind === 'noBall' ? Number(extrasForm.batterRuns) : 0)}</strong>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setExtrasOpen(false)}>Cancel</Button>
-            <Button
-              onClick={async () => {
-                await recordBall({
-                  batterRuns: extrasForm.kind === 'noBall' ? Number(extrasForm.batterRuns) : 0,
-                  isWide: extrasForm.kind === 'wide',
-                  isNoBall: extrasForm.kind === 'noBall',
-                  extras: {
-                    wide: extrasForm.kind === 'wide' ? Number(extrasForm.runs) : 0,
-                    noBall: extrasForm.kind === 'noBall' ? Number(extrasForm.runs) : 0,
-                    bye: extrasForm.kind === 'bye' ? Number(extrasForm.runs) : 0,
-                    legBye: extrasForm.kind === 'legBye' ? Number(extrasForm.runs) : 0,
-                    penalty: 0,
-                  },
-                });
-                setExtrasOpen(false);
-              }}
-            >
-              Confirm Extra
-            </Button>
-          </div>
-        </div>
+          );
+        })()}
+      </Modal>
+
+      {/* Overthrow Modal */}
+      <Modal open={overthrowOpen} onClose={() => setOverthrowOpen(false)} title="Record Overthrow">
+        {(() => {
+          const orig = Math.max(0, Number(overthrowForm.originalRuns || 0));
+          const ot = Math.max(1, Number(overthrowForm.overthrowRuns || 1));
+          const rType = overthrowForm.runType;
+          const penalty = rType === 'wide' || rType === 'noBall' ? 1 : 0;
+          const runningRuns = orig + ot;
+          const totalAdded = penalty + runningRuns;
+          const willSwap = runningRuns % 2 === 1;
+          const creditedToBatter = rType === 'bat' || rType === 'noBall';
+
+          return (
+            <div className="space-y-3 text-sm">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">How were the initial runs scored?</label>
+                <select
+                  value={rType}
+                  onChange={(e) => setOverthrowForm({ ...overthrowForm, runType: e.target.value })}
+                  className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-2 text-sm font-semibold"
+                >
+                  <option value="bat">Off the bat (legal ball)</option>
+                  <option value="bye">Bye (legal ball, not charged to bowler)</option>
+                  <option value="legBye">Leg-bye (legal ball, not charged to bowler)</option>
+                  <option value="wide">Wide (+1 penalty)</option>
+                  <option value="noBall">No-ball (+1 penalty)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Initial runs run</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={4}
+                    value={overthrowForm.originalRuns}
+                    onChange={(e) => setOverthrowForm({ ...overthrowForm, originalRuns: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Overthrow runs</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={6}
+                    value={overthrowForm.overthrowRuns}
+                    onChange={(e) => setOverthrowForm({ ...overthrowForm, overthrowRuns: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-[#F5F3F6] p-3 text-xs text-[#44474E] space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Total on this ball: <strong className="tnum text-sm text-[#0F2544]">{totalAdded}</strong>
+                    {penalty > 0 ? ` (${penalty} penalty + ${orig} run + ${ot} overthrow)` : ` (${orig} run + ${ot} overthrow)`}
+                  </span>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#EFEDF0] text-[#44474E]'}`}>
+                    Strike swap: {willSwap ? 'YES (auto)' : 'NO'}
+                  </span>
+                </div>
+                <p>
+                  {creditedToBatter
+                    ? `Batter & bowler both get +${orig + ot} runs (NOT flagged as a boundary 4/6).`
+                    : `Recorded as ${rType === 'wide' ? 'wide' : rType === 'legBye' ? 'leg-bye' : 'bye'} extras — batter gets 0.`}
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setOverthrowOpen(false)}>Cancel</Button>
+                <Button
+                  disabled={busy}
+                  onClick={async () => {
+                    await recordBall({
+                      batterRuns: creditedToBatter ? orig : 0,
+                      overthrowRuns: ot,
+                      isWide: rType === 'wide',
+                      isNoBall: rType === 'noBall',
+                      extras: {
+                        wide: rType === 'wide' ? 1 + orig : 0,
+                        noBall: rType === 'noBall' ? 1 : 0,
+                        bye: rType === 'bye' ? orig : 0,
+                        legBye: rType === 'legBye' ? orig : 0,
+                        penalty: 0,
+                      },
+                    });
+                    setOverthrowOpen(false);
+                  }}
+                >
+                  Confirm {totalAdded} Runs
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* Manual Commentary Modal */}

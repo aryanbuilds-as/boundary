@@ -233,11 +233,11 @@ describe('Cricket Platform Full API Integration', () => {
     expect(replacement.body.data.state.totalRuns).toBe(4);
     expect(replacement.body.data.state.legalBalls).toBe(1);
 
-    // Check provisional live MVP leaderboard
+    // MVP / Man of the Match MUST NOT be calculated while the match is still LIVE
     const liveMvp = await request(app).get(`/api/v1/matches/${matchId}/mvp-leaderboard`);
     expect(liveMvp.status).toBe(200);
-    expect(liveMvp.body.data.status).toBe('PROVISIONAL');
-    expect(liveMvp.body.data.topThree.length).toBeGreaterThan(0);
+    expect(liveMvp.body.data.status).toBe('PENDING_COMPLETION');
+    expect(liveMvp.body.data.topThree).toEqual([]);
 
     for (let i = 2; i <= 6; i += 1) {
       const r = await request(app)

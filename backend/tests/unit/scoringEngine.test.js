@@ -179,4 +179,81 @@ describe('Scoring Engine (deterministic)', () => {
     expect(s1.isRetiredHurt).toBe(true);
     expect(s1.dismissalText).toBe('retired hurt');
   });
+
+  test('rotates strike accurately on partial bye/leg-bye/wide extras (no NaN bug)', () => {
+    expect(shouldRotateStrike({ extras: { bye: 1 } })).toBe(true);
+    expect(shouldRotateStrike({ extras: { bye: 2 } })).toBe(false);
+    expect(shouldRotateStrike({ extras: { legBye: 1 } })).toBe(true);
+    expect(shouldRotateStrike({ extras: { legBye: 3 } })).toBe(true);
+    expect(shouldRotateStrike({ extras: { wide: 1 } })).toBe(false);
+    expect(shouldRotateStrike({ extras: { wide: 2 } })).toBe(true);
+    expect(shouldRotateStrike({ batterRuns: 1, extras: { noBall: 1 } })).toBe(true);
+
+    // Full replay: bye(1) swaps s1 -> s2; legBye(1) swaps s2 -> s1; wide(2) swaps s1 -> s2
+    const deliveries = [
+      { _id: 'b1', sequenceNumber: 1, overNumber: 0, ballInOver: 1, strikerId: 's1', nonStrikerId: 's2', bowlerId: 'b1', batterRuns: 0, totalRuns: 1, isLegalDelivery: true, extras: { bye: 1 } },
+    ];
+    expect(replayInningsState({ deliveries, playerMap: P }).strikerId).toBe('s2');
+
+    const deliveries2 = [
+      ...deliveries,
+      { _id: 'b2', sequenceNumber: 2, overNumber: 0, ballInOver: 2, strikerId: 's2', nonStrikerId: 's1', bowlerId: 'b1', batterRuns: 0, totalRuns: 1, isLegalDelivery: true, extras: { legBye: 1 } },
+    ];
+    expect(replayInningsState({ deliveries: deliveries2, playerMap: P }).strikerId).toBe('s1');
+  });
+
+  test('handles run-out with completed runs and explicit incoming batter end', () => {
+    // 1 run completed, non-striker s2 run out going for 2nd -> s3 comes in at striker's end
+    const d1 = makeSeq([
+      { batterRuns: 1, wicket: { type: 'RUN_OUT', dismissedPlayerId: 's2', fielderId: 'f1', incomingBatterId: 's3' } },
+    ]);
+    const st1 = replayInningsState({ deliveries: d1, playerMap: P });
+    expect(st1.totalRuns).toBe(1);
+    expect(st1.wickets).toBe(1);
+    expect(st1.strikerId).toBe('s3');
+    expect(st1.nonStrikerId).toBe('s1');
+    expect(st1.scorecard.recentDeliveries[0].badgeLabel).toBe('1+W');
+
+    // 1 run completed, striker s1 run out going for 2nd -> s2 on strike, s3 at non-striker
+    const d2 = makeSeq([
+      { batterRuns: 1, wicket: { type: 'RUN_OUT', dismissedPlayerId: 's1', fielderId: 'f1', incomingBatterId: 's3' } },
+    ]);
+    const st2 = replayInningsState({ deliveries: d2, playerMap: P });
+    expect(st2.strikerId).toBe('s2');
+    expect(st2.nonStrikerId).toBe('s3');
+
+    // Explicit override: batters crossed before run-out so new batter s3 takes strike
+    const d3 = makeSeq([
+      { batterRuns: 1, wicket: { type: 'RUN_OUT', dismissedPlayerId: 's1', fielderId: 'f1', incomingBatterId: 's3', incomingBatterOnStrike: true } },
+    ]);
+    const st3 = replayInningsState({ deliveries: d3, playerMap: P });
+    expect(st3.strikerId).toBe('s3');
+    expect(st3.nonStrikerId).toBe('s2');
+
+    // MCC Law 18.11: CAUGHT puts new batter on strike mid-over (even if batters crossed / 0 runs)
+    const d4 = makeSeq([
+      { wicket: { type: 'CAUGHT', dismissedPlayerId: 's1', fielderId: 'f1', incomingBatterId: 's3' } },
+    ]);
+    const st4 = replayInningsState({ deliveries: d4, playerMap: P });
+    expect(st4.strikerId).toBe('s3');
+    expect(st4.nonStrikerId).toBe('s2');
+  });
+
+  test('handles overthrow runs accurately for totals, batter/bowler credit, boundary flags, and strike swap', () => {
+    // 2 off bat + 1 overthrow = 3 total (batter +3, bowler +3, swaps strike, NOT a boundary)
+    const d1 = makeSeq([{ batterRuns: 2, overthrowRuns: 1 }]);
+    const st1 = replayInningsState({ deliveries: d1, playerMap: P });
+    expect(st1.totalRuns).toBe(3);
+    expect(st1.strikerId).toBe('s2');
+    expect(st1.scorecard.batting.find((b) => b.playerId === 's1')).toMatchObject({ runs: 3, fours: 0, sixes: 0 });
+    expect(st1.scorecard.bowling[0].runsConceded).toBe(3);
+    expect(st1.scorecard.recentDeliveries[0].badgeLabel).toBe('3');
+
+    // 2 off bat + 4 overthrow = 6 total (NOT marked as a six, even runs -> no strike swap)
+    const d2 = makeSeq([{ batterRuns: 2, overthrowRuns: 4 }]);
+    const st2 = replayInningsState({ deliveries: d2, playerMap: P });
+    expect(st2.totalRuns).toBe(6);
+    expect(st2.strikerId).toBe('s1');
+    expect(st2.scorecard.batting.find((b) => b.playerId === 's1')).toMatchObject({ runs: 6, fours: 0, sixes: 0 });
+  });
 });

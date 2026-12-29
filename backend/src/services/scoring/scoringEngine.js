@@ -62,6 +62,10 @@ export function normalizeDeliveryEvent(input, rules = {}) {
       assistingFielderId: input.wicket.assistingFielderId ? String(input.wicket.assistingFielderId) : null,
       isDirectHit: Boolean(input.wicket.isDirectHit && type === 'RUN_OUT' && !input.wicket.assistingFielderId),
       incomingBatterId: input.wicket.incomingBatterId ? String(input.wicket.incomingBatterId) : null,
+      incomingBatterOnStrike:
+        typeof input.wicket.incomingBatterOnStrike === 'boolean'
+          ? input.wicket.incomingBatterOnStrike
+          : null,
       bowlerCreditedWicket,
     };
   }
@@ -89,17 +93,23 @@ export function normalizeDeliveryEvent(input, rules = {}) {
  * Determines whether strike rotates after a delivery based on physical runs run.
  * Note: penalty runs and wide/no-ball base penalty do NOT rotate strike by themselves.
  */
-export function shouldRotateStrike(normalized) {
-  const { batterRuns, overthrowRuns, extras } = normalized;
-  let runningRuns = 0;
+export function shouldRotateStrike(normalized = {}) {
+  const batterRuns = Number(normalized.batterRuns || 0);
+  const overthrowRuns = Number(normalized.overthrowRuns || 0);
+  const extras = normalized.extras || {};
+  const wide = Number(extras.wide || 0);
+  const noBall = Number(extras.noBall || 0);
+  const bye = Number(extras.bye || 0);
+  const legBye = Number(extras.legBye || 0);
 
-  if (extras.wide > 0) {
-    // Wide base penalty is 1 (typically); additional runs run rotate strike
-    runningRuns = Math.max(0, extras.wide - 1) + extras.bye + extras.legBye + overthrowRuns;
-  } else if (extras.noBall > 0) {
-    runningRuns = batterRuns + extras.bye + extras.legBye + overthrowRuns;
+  let runningRuns = 0;
+  if (wide > 0) {
+    // Wide base penalty is 1 (typically); any additional runs run rotate strike
+    runningRuns = Math.max(0, wide - 1) + bye + legBye + overthrowRuns;
+  } else if (noBall > 0) {
+    runningRuns = batterRuns + bye + legBye + overthrowRuns;
   } else {
-    runningRuns = batterRuns + extras.bye + extras.legBye + overthrowRuns;
+    runningRuns = batterRuns + bye + legBye + overthrowRuns;
   }
 
   return runningRuns % 2 === 1;
@@ -346,6 +356,8 @@ export function replayInningsState({
 
     // Wicket handling
     let wicketFallen = false;
+    let explicitIncomingId = null;
+    let explicitIncomingOnStrike = null;
     if (d.wicket && d.wicket.type) {
       wicketFallen = true;
       wickets += 1;
@@ -387,6 +399,14 @@ export function replayInningsState({
           incomingBat.isRetiredHurt = false;
           incomingBat.dismissalText = 'not out';
         }
+        explicitIncomingId = incomingId;
+        if (typeof d.wicket.incomingBatterOnStrike === 'boolean') {
+          explicitIncomingOnStrike = d.wicket.incomingBatterOnStrike;
+        } else if (d.wicket.type === 'CAUGHT') {
+          // MCC Law 18.11: new batter always takes strike on a catch (before end-of-over swap)
+          explicitIncomingOnStrike = true;
+        }
+
         if (dismissedId === strikerId) {
           strikerId = incomingId;
         } else {
@@ -397,8 +417,14 @@ export function replayInningsState({
 
     // Build delivery badge label for strip
     let badgeLabel = String(delTotal);
-    if (wicketFallen) badgeLabel = exWide > 0 ? 'Wd+W' : exNoBall > 0 ? 'Nb+W' : 'W';
-    else if (exWide > 0) badgeLabel = exWide > 1 ? `${exWide}Wd` : 'Wd';
+    if (wicketFallen) {
+      if (exWide > 0) badgeLabel = exWide > 1 ? `${exWide}Wd+W` : 'Wd+W';
+      else if (exNoBall > 0) badgeLabel = batRuns > 0 ? `Nb+${batRuns}+W` : 'Nb+W';
+      else if (exBye > 0) badgeLabel = `${exBye}B+W`;
+      else if (exLegBye > 0) badgeLabel = `${exLegBye}Lb+W`;
+      else if (batRuns > 0) badgeLabel = `${batRuns}+W`;
+      else badgeLabel = 'W';
+    } else if (exWide > 0) badgeLabel = exWide > 1 ? `${exWide}Wd` : 'Wd';
     else if (exNoBall > 0) badgeLabel = batRuns > 0 ? `Nb+${batRuns}` : 'Nb';
     else if (exBye > 0) badgeLabel = `${exBye}B`;
     else if (exLegBye > 0) badgeLabel = `${exLegBye}Lb`;
@@ -417,11 +443,23 @@ export function replayInningsState({
       isLegalDelivery: Boolean(d.isLegalDelivery),
     });
 
-    // Strike rotation from physical runs
+    // Strike rotation from physical runs completed (bat, bye, leg-bye, overthrow, extra wide runs)
     if (shouldRotateStrike({ batterRuns: batRuns, overthrowRuns: overthrows, extras: ex })) {
       const tmp = strikerId;
       strikerId = nonStrikerId;
       nonStrikerId = tmp;
+    }
+
+    // Apply explicit incoming batter end (for run-outs where batters crossed or caught under Law 18.11)
+    if (explicitIncomingId && explicitIncomingOnStrike !== null) {
+      const otherId = strikerId === explicitIncomingId ? nonStrikerId : strikerId;
+      if (explicitIncomingOnStrike) {
+        strikerId = explicitIncomingId;
+        nonStrikerId = otherId;
+      } else {
+        strikerId = otherId;
+        nonStrikerId = explicitIncomingId;
+      }
     }
 
     // End of over strike swap

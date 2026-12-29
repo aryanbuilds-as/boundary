@@ -25,15 +25,13 @@ export async function isTournamentAdmin(user, tournamentId) {
 export async function isMatchAdmin(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
-  const match = await Match.findById(matchId).select('tournamentId').lean();
+  const [match, assign] = await Promise.all([
+    Match.findById(matchId).select('tournamentId').lean(),
+    MatchAdminAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE' }).select('_id').lean(),
+  ]);
   if (!match) return false;
-  if (await isTournamentAdmin(user, match.tournamentId)) return true;
-  const assign = await MatchAdminAssignment.findOne({
-    matchId,
-    userId: user._id,
-    status: 'ACTIVE',
-  }).lean();
-  return Boolean(assign);
+  if (assign) return true;
+  return isTournamentAdmin(user, match.tournamentId);
 }
 
 export async function isAssignedScorer(user, matchId) {
@@ -53,17 +51,14 @@ export async function isAssignedScorer(user, matchId) {
 export async function canScoreMatch(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
-  const match = await Match.findById(matchId).select('tournamentId').lean();
+  const [match, scorerAssign, matchAdmin] = await Promise.all([
+    Match.findById(matchId).select('tournamentId').lean(),
+    ScoringAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE' }).select('_id').lean(),
+    MatchAdminAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE', permissions: 'SCORE_MATCH' }).select('_id').lean(),
+  ]);
   if (!match) return false;
-  if (await isTournamentAdmin(user, match.tournamentId)) return true;
-  if (await isAssignedScorer(user, matchId)) return true;
-  const matchAdmin = await MatchAdminAssignment.findOne({
-    matchId,
-    userId: user._id,
-    status: 'ACTIVE',
-    permissions: 'SCORE_MATCH',
-  }).lean();
-  return Boolean(matchAdmin);
+  if (scorerAssign || matchAdmin) return true;
+  return isTournamentAdmin(user, match.tournamentId);
 }
 
 /**

@@ -17,15 +17,30 @@ import { NotFoundError, BadRequestError } from '../../utils/errors.js';
  * and on COMPLETED status automatically declares Man of the Match (without admin approval).
  * If an award was previously overridden by an admin, recalculation NEVER silently replaces it.
  */
-export async function recalculateAndPersistMatchMvp(matchId, { io = null, actorUserId = null, reason = null } = {}) {
-  const match = await Match.findById(matchId).lean();
+export async function recalculateAndPersistMatchMvp(
+  matchId,
+  { io = null, actorUserId = null, reason = null, preloaded = null } = {}
+) {
+  const match = preloaded?.match
+    ? (typeof preloaded.match.toObject === 'function' ? preloaded.match.toObject() : preloaded.match)
+    : await Match.findById(matchId).lean();
   if (!match) throw new NotFoundError('Match not found');
 
+  const isClosed = match.status === 'COMPLETED' || match.status === 'ABANDONED';
+
   const [tournament, teams, innings, deliveries] = await Promise.all([
-    Tournament.findById(match.tournamentId).select('mvpBenchmarks format').lean(),
-    Team.find({ _id: { $in: [match.teamAId, match.teamBId] } }).select('name shortName').lean(),
-    Innings.find({ matchId }).sort({ inningsNumber: 1 }).lean(),
-    Delivery.find({ matchId, isUndone: false }).sort({ sequenceNumber: 1 }).lean(),
+    preloaded?.tournament
+      ? Promise.resolve(preloaded.tournament)
+      : Tournament.findById(match.tournamentId).select('mvpBenchmarks format').lean(),
+    preloaded?.teams
+      ? Promise.resolve(preloaded.teams)
+      : Team.find({ _id: { $in: [match.teamAId, match.teamBId] } }).select('name shortName').lean(),
+    preloaded?.innings
+      ? Promise.resolve(preloaded.innings)
+      : Innings.find({ matchId }).sort({ inningsNumber: 1 }).lean(),
+    preloaded?.deliveries
+      ? Promise.resolve(preloaded.deliveries)
+      : Delivery.find({ matchId, isUndone: false }).sort({ sequenceNumber: 1 }).lean(),
   ]);
 
   const teamMetaMap = {};
@@ -56,12 +71,28 @@ export async function recalculateAndPersistMatchMvp(matchId, { io = null, actorU
     if (d.runSaved?.fielderId) allPlayerIds.add(String(d.runSaved.fielderId));
   }
 
-  const profiles = await PlayerProfile.find({ _id: { $in: [...allPlayerIds] } })
-    .select('fullName photoUrl')
-    .lean();
+  const preloadedPlayers = preloaded?.playerMap || null;
+  const missingIds = preloadedPlayers
+    ? [...allPlayerIds].filter((id) => !preloadedPlayers[id])
+    : [...allPlayerIds];
+
+  const fetchedProfiles =
+    missingIds.length > 0
+      ? await PlayerProfile.find({ _id: { $in: missingIds } }).select('fullName photoUrl').lean()
+      : [];
 
   const playerMetaMap = {};
-  for (const p of profiles) {
+  for (const id of allPlayerIds) {
+    const p = preloadedPlayers?.[id];
+    if (p) {
+      playerMetaMap[id] = {
+        fullName: p.fullName,
+        photoUrl: p.photoUrl || null,
+        teamId: playerTeamMap[id] || null,
+      };
+    }
+  }
+  for (const p of fetchedProfiles) {
     const id = String(p._id);
     playerMetaMap[id] = {
       fullName: p.fullName,
@@ -82,10 +113,13 @@ export async function recalculateAndPersistMatchMvp(matchId, { io = null, actorU
     eligiblePlayerIds: eligibleEntries,
   });
 
-  // Mark previous latest calculations as not latest (preserve history)
-  await MvpCalculation.updateMany({ matchId, isLatest: true }, { isLatest: false });
-
-  const existingOriginal = await MvpCalculation.findOne({ matchId, isOriginalFinal: true }).lean();
+  // Skip original-final lookup while live (only ever relevant when result.status === 'FINAL')
+  const [, existingOriginal] = await Promise.all([
+    MvpCalculation.updateMany({ matchId, isLatest: true }, { isLatest: false }),
+    result.status === 'FINAL'
+      ? MvpCalculation.findOne({ matchId, isOriginalFinal: true }).select('_id').lean()
+      : Promise.resolve(null),
+  ]);
   const isOriginalFinal = result.status === 'FINAL' && !existingOriginal;
 
   const calculationDoc = await MvpCalculation.create({
@@ -115,10 +149,10 @@ export async function recalculateAndPersistMatchMvp(matchId, { io = null, actorU
     });
   }
 
-  // On COMPLETED (or ABANDONED) automatically declare / update award
-  let awardDoc = await ManOfTheMatchAward.findOne({ matchId });
-
-  if (match.status === 'COMPLETED' || match.status === 'ABANDONED') {
+  // Skip MOTM lookup completely while match is still live
+  let awardDoc = null;
+  if (isClosed) {
+    awardDoc = await ManOfTheMatchAward.findOne({ matchId });
     if (!awardDoc) {
       // Automatic system declaration — NO admin approval required!
       awardDoc = await ManOfTheMatchAward.create({

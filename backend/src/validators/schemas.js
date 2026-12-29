@@ -203,6 +203,7 @@ export const recordDeliverySchema = z.object({
       assistingFielderId: objectId.nullable().optional(),
       isDirectHit: z.boolean().optional(),
       incomingBatterId: objectId.nullable().optional(),
+      incomingBatterOnStrike: z.boolean().nullable().optional(),
     })
     .nullable()
     .optional(),

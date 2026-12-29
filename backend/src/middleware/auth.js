@@ -14,7 +14,9 @@ export async function authenticate(req, res, next) {
     if (!token) throw new UnauthorizedError('Authentication required');
 
     const payload = verifyAccessToken(token);
-    const user = await User.findById(payload.sub);
+    const user = await User.findById(payload.sub)
+      .select('name username email accountType isActive tokenVersion avatarUrl')
+      .lean();
     if (!user || !user.isActive) {
       throw new UnauthorizedError('Account not found or inactive');
     }
@@ -40,7 +42,9 @@ export async function optionalAuthenticate(req, res, next) {
     const token = extractBearer(req) || req.cookies?.accessToken;
     if (!token) return next();
     const payload = verifyAccessToken(token);
-    const user = await User.findById(payload.sub);
+    const user = await User.findById(payload.sub)
+      .select('name username email accountType isActive tokenVersion avatarUrl')
+      .lean();
     if (user && user.isActive && (user.tokenVersion || 0) === (payload.tv || 0)) {
       req.user = user;
     }

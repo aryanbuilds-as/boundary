@@ -6,7 +6,6 @@ import { getSocket } from '../../services/socket.js';
 import { PublicLayout } from '../../components/layout/PublicLayout.jsx';
 import { StatusBadge } from '../../components/common/StatusBadge.jsx';
 import { DeliveryStrip } from '../../components/match/DeliveryStrip.jsx';
-import { LiveMvpLeaderboard } from '../../components/match/LiveMvpLeaderboard.jsx';
 import { ManOfTheMatchPanel } from '../../components/match/ManOfTheMatchPanel.jsx';
 import { ScorecardTable } from '../../components/match/ScorecardTable.jsx';
 import { EmptyState, LoadingSkeleton, ErrorBanner } from '../../components/common/UIStates.jsx';
@@ -244,11 +243,9 @@ export function MatchCentrePage() {
           </div>
         </section>
 
-        {/* Critical MVP / MOTM workflow */}
-        {match.status === 'COMPLETED' || match.status === 'ABANDONED' ? (
+        {/* Show Man of the Match ONLY after the match finishes (zero MVP work during live play) */}
+        {(match.status === 'COMPLETED' || match.status === 'ABANDONED') && (
           <ManOfTheMatchPanel award={manOfTheMatch} benchmarks={mvpLeaderboard?.benchmarks} />
-        ) : (
-          <LiveMvpLeaderboard mvpLeaderboard={mvpLeaderboard} disconnected={socketDisconnected} />
         )}
 
         {/* Tabs */}
@@ -272,21 +269,35 @@ export function MatchCentrePage() {
             <div className="space-y-4 lg:col-span-2">
               {activeInn ? (
                 <>
-                  <div className="rounded-xl border border-[#C4C6CF] bg-white p-4 space-y-3">
-                    <h2 className="text-base font-semibold text-[#0F2544]">Current batters &amp; bowler</h2>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[#C4C6CF] bg-white p-3.5 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-semibold text-[#0F2544]">Current batters &amp; bowler</h2>
+                      {socketDisconnected && <StatusBadge status="OFFLINE" label="Reconnecting" />}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                       {currentBatting.map((b) => (
-                        <div key={b.playerId} className="flex items-center justify-between rounded-lg bg-[#F5F3F6] px-3.5 py-2.5 text-sm">
-                          <span className="font-semibold text-[#0F2544]">{b.name}{String(b.playerId) === String(activeInn.strikerId) ? ' *' : ''}</span>
-                          <span className="tnum font-bold">{b.runs} <span className="text-xs font-normal text-[#44474E]">({b.balls})</span></span>
+                        <div key={b.playerId} className="rounded-lg bg-[#F5F3F6] px-3.5 py-2.5 text-sm space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-semibold text-[#0F2544]">
+                              {b.name}{String(b.playerId) === String(activeInn.strikerId) ? ' *' : ''}
+                            </span>
+                            <span className="tnum shrink-0 font-bold text-[#0F2544]">
+                              {b.runs} <span className="text-xs font-normal text-[#44474E]">({b.balls})</span>
+                            </span>
+                          </div>
+                          <div className="tnum flex items-center justify-between text-[11px] text-[#44474E]">
+                            <span>4s: {b.fours || 0} · 6s: {b.sixes || 0}</span>
+                            <span>SR: {Number(b.strikeRate || 0).toFixed(1)}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
                     {currentBowler && (
-                      <div className="flex items-center justify-between rounded-lg border border-[#E3E2E5] px-3.5 py-2.5 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E3E2E5] px-3.5 py-2.5 text-sm">
                         <span className="font-semibold text-[#0F2544]">Bowler: {currentBowler.name}</span>
                         <span className="tnum font-semibold text-[#44474E]">
                           {currentBowler.overs}-{currentBowler.maidens}-{currentBowler.runsConceded}-{currentBowler.wickets}
+                          <span className="ml-2 text-xs font-normal">Econ {Number(currentBowler.economy || 0).toFixed(2)}</span>
                         </span>
                       </div>
                     )}
@@ -295,6 +306,7 @@ export function MatchCentrePage() {
                     <h2 className="text-base font-semibold text-[#0F2544]">Recent deliveries</h2>
                     <DeliveryStrip deliveries={activeInn.scorecard?.recentDeliveries || []} />
                   </div>
+                  <ScorecardTable innings={activeInn} teamName={teamNameById(activeInn.battingTeamId)} />
                 </>
               ) : (
                 <EmptyState title="Match has not started yet" description="Live batters, bowler, and recent deliveries will appear once the first innings begins." />

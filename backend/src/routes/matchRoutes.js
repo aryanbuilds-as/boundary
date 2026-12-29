@@ -131,10 +131,15 @@ router.get(
       .lean();
     if (!match) throw new NotFoundError('Match not found');
 
+    const isFinished = match.status === 'COMPLETED' || match.status === 'ABANDONED';
     const [inningsList, latestMvp, award, squadMemberships] = await Promise.all([
       Innings.find({ matchId: match._id }).sort({ inningsNumber: 1 }).lean(),
-      MvpCalculation.findOne({ matchId: match._id, isLatest: true }).lean(),
-      ManOfTheMatchAward.findOne({ matchId: match._id }).lean(),
+      isFinished
+        ? MvpCalculation.findOne({ matchId: match._id, isLatest: true }).lean()
+        : Promise.resolve(null),
+      isFinished
+        ? ManOfTheMatchAward.findOne({ matchId: match._id }).lean()
+        : Promise.resolve(null),
       TeamPlayer.find({
         tournamentId: match.tournamentId?._id || match.tournamentId,
         teamId: { $in: [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId] },
@@ -670,14 +675,31 @@ router.patch(
 );
 
 // --- Statistical MVP & Man of the Match ---
-// GET /api/v1/matches/:matchId/mvp-leaderboard (public: provisional during live, final after completion)
+// GET /api/v1/matches/:matchId/mvp-leaderboard — ONLY computed after match finishes
 router.get(
   '/:matchId/mvp-leaderboard',
   asyncHandler(async (req, res) => {
+    const match = await Match.findById(req.params.matchId).select('status').lean();
+    if (!match) throw new NotFoundError('Match not found');
+
+    if (match.status !== 'COMPLETED' && match.status !== 'ABANDONED') {
+      return res.json({
+        success: true,
+        data: {
+          matchId: String(req.params.matchId),
+          status: 'PENDING_COMPLETION',
+          formulaVersion: '1.0',
+          benchmarks: null,
+          topThree: [],
+          playerScores: [],
+          unavailableReason: 'MVP and Man of the Match are calculated when the match finishes.',
+          calculatedAt: null,
+        },
+      });
+    }
+
     let calc = await MvpCalculation.findOne({ matchId: req.params.matchId, isLatest: true }).lean();
     if (!calc) {
-      const match = await Match.findById(req.params.matchId).lean();
-      if (!match) throw new NotFoundError('Match not found');
       const resCalc = await recalculateAndPersistMatchMvp(match._id);
       calc = resCalc.calculation;
     }

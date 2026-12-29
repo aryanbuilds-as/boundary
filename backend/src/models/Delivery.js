@@ -23,6 +23,7 @@ const wicketSchema = new mongoose.Schema(
     assistingFielderId: { type: mongoose.Schema.Types.ObjectId, ref: 'PlayerProfile', default: null },
     isDirectHit: { type: Boolean, default: false },
     incomingBatterId: { type: mongoose.Schema.Types.ObjectId, ref: 'PlayerProfile', default: null },
+    incomingBatterOnStrike: { type: Boolean, default: null },
     bowlerCreditedWicket: { type: Boolean, default: false },
   },
   { _id: false }
