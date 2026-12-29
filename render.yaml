@@ -2,6 +2,7 @@ services:
   - type: web
     name: boundary-cricket-api
     runtime: node
+    region: singapore
     plan: free
     rootDir: backend
     buildCommand: npm install

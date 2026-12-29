@@ -6,6 +6,14 @@ import { recordActivity } from '../auditService.js';
 import { ballsToOversString } from '../../utils/overs.js';
 import { BadRequestError, NotFoundError } from '../../utils/errors.js';
 
+// Short-TTL per-match player name map cache (saves PlayerProfile + TeamPlayer Atlas queries on every ball)
+const PLAYER_MAP_TTL_MS = 5 * 60 * 1000;
+const matchPlayerMapCache = new Map();
+
+export function invalidateMatchPlayerCache(matchId) {
+  if (matchId) matchPlayerMapCache.delete(String(matchId));
+}
+
 async function loadPlayerMap(match, deliveries = [], extraIds = []) {
   const xiA = match.playingXiTeamA || [];
   const xiB = match.playingXiTeamB || [];
@@ -24,6 +32,17 @@ async function loadPlayerMap(match, deliveries = [], extraIds = []) {
     if (d.retiredHurt?.incomingBatterId) idSet.add(String(d.retiredHurt.incomingBatterId));
   }
 
+  const cacheKey = String(match._id);
+  const cachedEntry =
+    process.env.NODE_ENV !== 'test' ? matchPlayerMapCache.get(cacheKey) : null;
+  if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    const allPresent = [...idSet].every((id) => cachedEntry.map[id]);
+    if (allPresent && (xiA.length > 0 && xiB.length > 0 || cachedEntry.loadedSquad)) {
+      return cachedEntry.map;
+    }
+  }
+
+  let loadedSquad = false;
   // Only query TeamPlayer fallback when Playing XI isn't fully set (saves a DB round-trip per ball!)
   if (xiA.length === 0 || xiB.length === 0) {
     const teamIds = [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId].filter(Boolean);
@@ -36,6 +55,7 @@ async function loadPlayerMap(match, deliveries = [], extraIds = []) {
         .select('playerId')
         .lean();
       for (const r of squadRows) idSet.add(String(r.playerId));
+      loadedSquad = true;
     }
   }
 
@@ -43,6 +63,10 @@ async function loadPlayerMap(match, deliveries = [], extraIds = []) {
   const profiles = await PlayerProfile.find({ _id: { $in: [...idSet] } }).select('fullName photoUrl').lean();
   const map = {};
   for (const p of profiles) map[String(p._id)] = p;
+  if (process.env.NODE_ENV !== 'test') {
+    if (matchPlayerMapCache.size > 200) matchPlayerMapCache.clear();
+    matchPlayerMapCache.set(cacheKey, { map, loadedSquad, expiresAt: Date.now() + PLAYER_MAP_TTL_MS });
+  }
   return map;
 }
 

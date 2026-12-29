@@ -45,22 +45,51 @@ export async function isAssignedScorer(user, matchId) {
   return Boolean(assign);
 }
 
+// Short-TTL permission cache for rapid ball-by-ball scoring (invalidated immediately on role changes)
+const PERM_CACHE_TTL_MS = 30 * 1000;
+const scorerPermCache = new Map();
+
+export function invalidateMatchPermissionCache(matchId) {
+  if (!matchId) return;
+  const suffix = `:${String(matchId)}`;
+  for (const k of scorerPermCache.keys()) {
+    if (k.endsWith(suffix)) scorerPermCache.delete(k);
+  }
+}
+
 /**
  * Can score a match: Platform Admin, Tournament Admin of that tournament,
- * active assigned Scorer of that match, or Match Admin ONLY if explicitly permitted.
+ * active assigned Scorer of that match, creator of standalone match, or Match Admin ONLY if explicitly permitted.
  */
 export async function canScoreMatch(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
+
+  const cacheKey = `${String(user._id)}:${String(matchId)}`;
+  if (process.env.NODE_ENV !== 'test') {
+    const cached = scorerPermCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.allowed;
+    }
+  }
+
   const [match, scorerAssign, matchAdmin] = await Promise.all([
     Match.findById(matchId).select('tournamentId createdByUserId isStandalone').lean(),
     ScoringAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE' }).select('_id').lean(),
     MatchAdminAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE', permissions: 'SCORE_MATCH' }).select('_id').lean(),
   ]);
-  if (!match) return false;
-  if (!match.tournamentId && String(match.createdByUserId) === String(user._id)) return true;
-  if (scorerAssign || matchAdmin) return true;
-  return match.tournamentId ? isTournamentAdmin(user, match.tournamentId) : false;
+  let allowed = false;
+  if (match) {
+    if (!match.tournamentId && String(match.createdByUserId) === String(user._id)) allowed = true;
+    else if (scorerAssign || matchAdmin) allowed = true;
+    else allowed = match.tournamentId ? await isTournamentAdmin(user, match.tournamentId) : false;
+  }
+
+  if (process.env.NODE_ENV !== 'test') {
+    if (scorerPermCache.size > 500) scorerPermCache.clear();
+    scorerPermCache.set(cacheKey, { allowed, expiresAt: Date.now() + PERM_CACHE_TTL_MS });
+  }
+  return allowed;
 }
 
 /**

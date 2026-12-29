@@ -45,13 +45,19 @@ import {
   undoDeliveryEvent,
   correctDeliveryEvent,
   reopenPreviousInnings,
+  invalidateMatchPlayerCache,
 } from '../services/scoring/matchScoringService.js';
 import {
   recalculateAndPersistMatchMvp,
   buildPublicAwardPayload,
   overrideManOfTheMatch,
 } from '../services/statistics/mvpPersistenceService.js';
-import { canManageManOfTheMatch, canScoreMatch, isMatchAdmin } from '../services/permissions/permissionService.js';
+import {
+  canManageManOfTheMatch,
+  canScoreMatch,
+  isMatchAdmin,
+  invalidateMatchPermissionCache,
+} from '../services/permissions/permissionService.js';
 import { recordActivity } from '../services/auditService.js';
 import { createNotification } from '../services/notificationService.js';
 import { normalizePhone, isValidNormalizedPhone } from '../utils/phone.js';
@@ -433,8 +439,7 @@ router.patch(
       }
     }
     await match.save();
-
-    // If match manually transitioned to COMPLETED or ABANDONED, run automatic MVP/MOTM declaration!
+    invalidateMatchPlayerCache(match._id);
     const io = req.app.get('io');
     if (prevStatus !== match.status && (match.status === 'COMPLETED' || match.status === 'ABANDONED')) {
       await recalculateAndPersistMatchMvp(match._id, { io, actorUserId: req.user._id });
@@ -544,6 +549,7 @@ router.post(
         await match.save();
       }
     }
+    invalidateMatchPlayerCache(match._id);
 
     await PlayerProfileLinkAuditLog.create({
       playerProfileId: profile._id,
@@ -605,6 +611,7 @@ router.patch(
     }
 
     await profile.save();
+    invalidateMatchPlayerCache(match._id);
     res.json({ success: true, data: { player: serializeAdminPlayer(profile) } });
   })
 );
@@ -649,6 +656,7 @@ router.post(
       assignedByUserId: req.user._id,
       note: req.body.note || null,
     });
+    invalidateMatchPermissionCache(match._id);
 
     const io = req.app.get('io');
     await createNotification({
@@ -692,6 +700,7 @@ router.delete(
       { new: true }
     );
     if (!assignment) throw new NotFoundError('Active scorer assignment not found');
+    invalidateMatchPermissionCache(req.params.matchId);
 
     const io = req.app.get('io');
     await createNotification({
@@ -745,6 +754,7 @@ router.post(
       permissions: req.body.permissions || ['MANAGE_MATCH_PLAYERS', 'MANAGE_PLAYING_XI'],
       assignedByUserId: req.user._id,
     });
+    invalidateMatchPermissionCache(match._id);
     await recordActivity({
       actorUserId: req.user._id,
       tournamentId: match.tournamentId,
@@ -769,6 +779,7 @@ router.delete(
       { new: true }
     );
     if (!assignment) throw new NotFoundError('Active match admin assignment not found');
+    invalidateMatchPermissionCache(req.params.matchId);
     res.json({ success: true, data: { assignment } });
   })
 );

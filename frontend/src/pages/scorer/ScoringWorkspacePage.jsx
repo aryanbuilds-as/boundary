@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Undo2, RefreshCw, ArrowLeftRight, MessageSquare } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api.js';
@@ -22,6 +22,9 @@ export function ScoringWorkspacePage() {
   const [live, setLive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [pendingSaves, setPendingSaves] = useState(0);
+  const pendingCountRef = useRef(0);
+  const syncChainRef = useRef(Promise.resolve());
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
@@ -336,9 +339,72 @@ export function ScoringWorkspacePage() {
         setStrikerId(prevNonStriker);
         setNonStrikerId(prevStriker);
       }
+
+      // Check end-of-over optimistically so the bowler modal pops IMMEDIATELY on ball 6 too!
+      const isLastBall = nextLegalBalls >= (activeInn.oversLimit || 20) * 6;
+      if (isOverEnd && !isLastBall && !activeInn.targetRuns) {
+        setOverSummary({
+          completedOver: Math.floor(nextLegalBalls / 6),
+          prevBowlerId: String(prevBowler),
+          nextStrikerId: String(shouldSwap ? prevNonStriker : prevStriker),
+          nextNonStrikerId: String(shouldSwap ? prevStriker : prevNonStriker),
+        });
+        setSelectedNextBowlerId('');
+        setNextBowlerOpen(true);
+      }
+
+      // Non-blocking FIFO background save: umpire can tap the next ball IMMEDIATELY without waiting!
+      pendingCountRef.current += 1;
+      setPendingSaves(pendingCountRef.current);
+      setToast(`Saved locally · syncing (${pendingCountRef.current})…`);
+
+      syncChainRef.current = syncChainRef.current
+        .then(async () => {
+          try {
+            const res = await api.post(`/matches/${matchId}/deliveries`, eventPayload);
+            const data = res.data.data;
+            const st = data?.state;
+            pendingCountRef.current = Math.max(0, pendingCountRef.current - 1);
+            setPendingSaves(pendingCountRef.current);
+
+            // Only patch React state from server when no newer optimistic taps are still in flight
+            if (pendingCountRef.current === 0) {
+              patchLiveFromResponse(data);
+              setToast('All balls saved.');
+              if (st?.overJustCompleted && !st?.isCompleted && !nextBowlerOpen) {
+                setOverSummary({
+                  completedOver: Math.floor((st.legalBalls || 0) / 6),
+                  prevBowlerId: String(prevBowler || st.bowlerId || ''),
+                  nextStrikerId: String(st.strikerId || ''),
+                  nextNonStrikerId: String(st.nonStrikerId || ''),
+                });
+                setSelectedNextBowlerId('');
+                setNextBowlerOpen(true);
+              }
+            }
+          } catch (err) {
+            pendingCountRef.current = Math.max(0, pendingCountRef.current - 1);
+            setPendingSaves(pendingCountRef.current);
+            if (!err.response) {
+              await enqueueDelivery(matchId, eventPayload);
+              await refreshQueue();
+              setToast('Connection dropped — queued safely offline.');
+            } else {
+              setError(getErrorMessage(err));
+              await loadSnapshot();
+            }
+          }
+        })
+        .catch(() => {});
+
+      setBusy(false);
+      return;
     }
 
+    // Complex events (Wicket, Extras, Overthrow, Retired hurt): wait for any in-flight FIFO saves first
+    setBusy(true);
     try {
+      await syncChainRef.current;
       const res = await api.post(`/matches/${matchId}/deliveries`, eventPayload);
       const data = res.data.data;
       const st = data?.state;
@@ -363,13 +429,6 @@ export function ScoringWorkspacePage() {
         setToast('Delivery recorded.');
       }
     } catch (err) {
-      // Roll back optimistic preview on failure
-      if (isSimpleRun) {
-        setLive(prevLiveSnapshot);
-        setStrikerId(prevStriker);
-        setNonStrikerId(prevNonStriker);
-        setBowlerId(prevBowler);
-      }
       if (!err.response) {
         // Network dropped mid-request -> queue safely with SAME clientEventId!
         await enqueueDelivery(matchId, eventPayload);
@@ -420,12 +479,18 @@ export function ScoringWorkspacePage() {
   };
 
   const undoLast = async () => {
-    const inn = live?.innings?.[live.innings.length - 1];
-    const last = inn?.scorecard?.recentDeliveries?.slice(-1)[0];
-    if (!last?.deliveryId) return;
-    if (!window.confirm(`Undo delivery ${last.overLabel} (${last.badgeLabel})? Score and MVP will recalculate.`)) return;
     setBusy(true);
     try {
+      await syncChainRef.current;
+      const inn = live?.innings?.[live.innings.length - 1];
+      const last = inn?.scorecard?.recentDeliveries?.slice(-1)[0];
+      if (!last?.deliveryId) return;
+      if (String(last.deliveryId).startsWith('ball_')) {
+        await loadSnapshot();
+        setToast('Synced — tap Undo again if you still want to undo the last ball.');
+        return;
+      }
+      if (!window.confirm(`Undo delivery ${last.overLabel} (${last.badgeLabel})? Score will recalculate.`)) return;
       const res = await api.post(`/matches/${matchId}/deliveries/${last.deliveryId}/undo`, { reason: 'Undo last ball from scoring console' });
       if (!patchLiveFromResponse(res.data.data)) {
         await loadSnapshot();
@@ -543,7 +608,7 @@ export function ScoringWorkspacePage() {
   const bowlerStat = (activeInn?.scorecard?.bowling || []).find((bw) => String(bw.playerId) === String(bowlerId));
 
   const hasConflict = queued.some((q) => q.status === 'CONFLICT');
-  const syncBadgeStatus = !isOnline ? 'OFFLINE' : syncing ? 'SYNCING' : hasConflict ? 'CONFLICT' : queued.length > 0 ? 'PENDING' : 'SYNCED';
+  const syncBadgeStatus = !isOnline ? 'OFFLINE' : syncing || pendingSaves > 0 ? 'SYNCING' : hasConflict ? 'CONFLICT' : queued.length > 0 ? 'PENDING' : 'SYNCED';
 
   return (
     <div className="safe-bottom min-h-[100dvh] bg-[#FFF8F3] pb-10">
@@ -559,7 +624,16 @@ export function ScoringWorkspacePage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusBadge status={syncBadgeStatus} label={queued.length > 0 ? `${syncBadgeStatus === 'PENDING' ? 'Sync pending' : syncBadgeStatus} (${queued.length})` : undefined} />
+          <StatusBadge
+            status={syncBadgeStatus}
+            label={
+              pendingSaves > 0
+                ? `Saving (${pendingSaves})`
+                : queued.length > 0
+                  ? `${syncBadgeStatus === 'PENDING' ? 'Sync pending' : syncBadgeStatus} (${queued.length})`
+                  : undefined
+            }
+          />
           {queued.length > 0 && isOnline && (
             <button onClick={handleSync} disabled={syncing} className="rounded-full bg-[#FFF2E1] p-2 text-[#2A1742] hover:bg-[#FAECDB] cursor-pointer" aria-label="Sync queued events">
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />

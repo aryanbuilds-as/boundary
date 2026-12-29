@@ -4,7 +4,7 @@ import { User, RefreshToken } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { BadRequestError, ConflictError, UnauthorizedError } from '../utils/errors.js';
 import { validate } from '../middleware/validate.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, invalidateUserCache } from '../middleware/auth.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import { registerSchema, loginSchema, changePasswordSchema } from '../validators/schemas.js';
 import { issueTokenPair, revokeRefreshToken, verifyRefreshToken, hashToken } from '../services/tokenService.js';
@@ -164,6 +164,7 @@ router.post(
     user.passwordHash = await bcrypt.hash(req.body.newPassword, 12);
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
+    invalidateUserCache(user._id);
     await RefreshToken.updateMany({ userId: user._id, revokedAt: null }, { revokedAt: new Date() });
 
     const tokens = await issueTokenPair(user, req.headers['user-agent'] || null);
