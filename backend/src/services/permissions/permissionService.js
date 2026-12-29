@@ -26,12 +26,13 @@ export async function isMatchAdmin(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
   const [match, assign] = await Promise.all([
-    Match.findById(matchId).select('tournamentId').lean(),
+    Match.findById(matchId).select('tournamentId createdByUserId isStandalone').lean(),
     MatchAdminAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE' }).select('_id').lean(),
   ]);
   if (!match) return false;
+  if (!match.tournamentId && String(match.createdByUserId) === String(user._id)) return true;
   if (assign) return true;
-  return isTournamentAdmin(user, match.tournamentId);
+  return match.tournamentId ? isTournamentAdmin(user, match.tournamentId) : false;
 }
 
 export async function isAssignedScorer(user, matchId) {
@@ -52,26 +53,27 @@ export async function canScoreMatch(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
   const [match, scorerAssign, matchAdmin] = await Promise.all([
-    Match.findById(matchId).select('tournamentId').lean(),
+    Match.findById(matchId).select('tournamentId createdByUserId isStandalone').lean(),
     ScoringAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE' }).select('_id').lean(),
     MatchAdminAssignment.findOne({ matchId, userId: user._id, status: 'ACTIVE', permissions: 'SCORE_MATCH' }).select('_id').lean(),
   ]);
   if (!match) return false;
+  if (!match.tournamentId && String(match.createdByUserId) === String(user._id)) return true;
   if (scorerAssign || matchAdmin) return true;
-  return isTournamentAdmin(user, match.tournamentId);
+  return match.tournamentId ? isTournamentAdmin(user, match.tournamentId) : false;
 }
 
 /**
  * Can override Man of the Match & view MOTM private audit history:
- * ONLY Tournament Admin of that tournament or Platform Admin.
- * Never Match Admin or Scorer alone.
+ * Tournament Admin of that tournament, creator of a standalone match, or Platform Admin.
  */
 export async function canManageManOfTheMatch(user, matchId) {
   if (!user || !matchId) return false;
   if (isPlatformAdmin(user)) return true;
-  const match = await Match.findById(matchId).select('tournamentId').lean();
+  const match = await Match.findById(matchId).select('tournamentId createdByUserId isStandalone').lean();
   if (!match) return false;
-  return isTournamentAdmin(user, match.tournamentId);
+  if (!match.tournamentId && String(match.createdByUserId) === String(user._id)) return true;
+  return match.tournamentId ? isTournamentAdmin(user, match.tournamentId) : false;
 }
 
 /**

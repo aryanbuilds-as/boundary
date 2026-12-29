@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Search, ShieldCheck, Award, AlertTriangle, History } from 'lucide-react';
+import { Search, ShieldCheck, Award, AlertTriangle, History, UserPlus, UserCheck } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api.js';
 import { DashboardLayout } from '../../components/layout/DashboardLayout.jsx';
 import { Button } from '../../components/common/Button.jsx';
@@ -41,6 +41,12 @@ export function MatchAdminPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submittingOverride, setSubmittingOverride] = useState(false);
 
+  // Quick-add / Complete player profile state (great for standalone matches)
+  const [quickPlayerForm, setQuickPlayerForm] = useState({ fullName: '', teamId: '', phone: '' });
+  const [editingPlayer, setEditingPlayer] = useState(null);
+  const [profileForm, setProfileForm] = useState({ fullName: '', phone: '', email: '', playingRole: '', jerseyNumber: '' });
+  const [savingProfile, setSavingProfile] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -50,9 +56,16 @@ export function MatchAdminPage() {
       setLive(d);
       setXiA(new Set((d.match.playingXiTeamA || []).map((p) => String(p.playerId))));
       setXiB(new Set((d.match.playingXiTeamB || []).map((p) => String(p.playerId))));
+      setQuickPlayerForm((prev) => ({
+        ...prev,
+        teamId: prev.teamId || String(d.match.teamAId?._id || ''),
+      }));
 
       if (d.match.tournamentId?._id) {
         const pRes = await api.get(`/tournaments/${d.match.tournamentId._id}/players`);
+        setPlayers(pRes.data.data.players || []);
+      } else if (d.permissions?.canManagePlayers) {
+        const pRes = await api.get(`/matches/${matchId}/players`);
         setPlayers(pRes.data.data.players || []);
       }
       if (d.permissions?.canManageMotm) {
@@ -118,6 +131,60 @@ export function MatchAdminPage() {
       load();
     } catch (err) {
       setError(getErrorMessage(err));
+    }
+  };
+
+  const submitQuickPlayer = async (e) => {
+    e.preventDefault();
+    if (!quickPlayerForm.fullName.trim() || !quickPlayerForm.teamId) return;
+    setError('');
+    setMsg('');
+    try {
+      await api.post(`/matches/${matchId}/players`, {
+        fullName: quickPlayerForm.fullName.trim(),
+        teamId: quickPlayerForm.teamId,
+        phone: quickPlayerForm.phone.trim() || undefined,
+      });
+      setQuickPlayerForm((prev) => ({ ...prev, fullName: '', phone: '' }));
+      setMsg('Player added to match squad.');
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const openCompleteProfile = (p) => {
+    setEditingPlayer(p);
+    setProfileForm({
+      fullName: p.fullName || '',
+      phone: p.phone || '',
+      email: p.email || '',
+      playingRole: p.playingRole || '',
+      jerseyNumber: p.jerseyNumber ?? '',
+    });
+  };
+
+  const submitCompleteProfile = async (e) => {
+    e.preventDefault();
+    if (!editingPlayer) return;
+    setSavingProfile(true);
+    setError('');
+    setMsg('');
+    try {
+      await api.patch(`/matches/${matchId}/players/${editingPlayer._id}`, {
+        fullName: profileForm.fullName.trim(),
+        phone: profileForm.phone.trim(),
+        email: profileForm.email.trim() || null,
+        playingRole: profileForm.playingRole || null,
+        jerseyNumber: profileForm.jerseyNumber === '' ? null : Number(profileForm.jerseyNumber),
+      });
+      setEditingPlayer(null);
+      setMsg('Player profile updated — all match stats remain mapped.');
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -292,6 +359,85 @@ export function MatchAdminPage() {
           )}
         </section>
 
+        {/* Players & Profile Completion (especially helpful for quick single matches) */}
+        <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl text-[#0F2544]">
+                <UserPlus className="h-5 w-5 text-[#076C50]" />
+                Squad Players &amp; Profile Completion
+              </h2>
+              <p className="text-xs text-[#44474E]">
+                {match.isStandalone || !match.tournamentId
+                  ? 'Add players by name right away. Complete their phone/email later so their performances stay mapped to their profile.'
+                  : 'Complete missing details or view squad players for this match.'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={submitQuickPlayer} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <input
+              required
+              value={quickPlayerForm.fullName}
+              onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, fullName: e.target.value })}
+              placeholder="Player name *"
+              className="rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+            />
+            <select
+              value={quickPlayerForm.teamId}
+              onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, teamId: e.target.value })}
+              className="rounded-lg border border-[#C4C6CF] bg-white px-3 py-2 text-sm"
+            >
+              <option value={String(teamA._id)}>{teamA.name}</option>
+              <option value={String(teamB._id)}>{teamB.name}</option>
+            </select>
+            <input
+              value={quickPlayerForm.phone}
+              onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, phone: e.target.value })}
+              placeholder={match.isStandalone || !match.tournamentId ? 'Mobile (optional)' : 'Mobile *'}
+              className="rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+            />
+            <Button type="submit">Add Player</Button>
+          </form>
+
+          {players.length > 0 && (
+            <div className="divide-y divide-[#E3E2E5] rounded-lg border border-[#E3E2E5]">
+              {players.map((p) => {
+                const isIncomplete = p.isProfileComplete === false || !p.phone;
+                return (
+                  <div key={p._id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-[#0F2544]">{p.fullName}</span>
+                        <span className="rounded bg-[#EFEDF0] px-2 py-0.5 text-[11px] font-medium text-[#44474E]">
+                          {p.team?.shortName || p.team?.name || 'Team'}
+                        </span>
+                        {isIncomplete ? (
+                          <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#78350F]">
+                            Profile incomplete
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D1FAE5] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]">
+                            <UserCheck className="h-3 w-3" /> Complete
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[#44474E]">
+                        {p.phone ? p.phone : 'No phone added yet'}
+                        {p.playingRole ? ` · ${p.playingRole.replace(/_/g, ' ')}` : ''}
+                        {p.jerseyNumber != null ? ` · #${p.jerseyNumber}` : ''}
+                      </div>
+                    </div>
+                    <Button variant="secondary" size="sm" onClick={() => openCompleteProfile(p)}>
+                      {isIncomplete ? 'Complete profile' : 'Edit profile'}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         {/* Playing XI Setup */}
         <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -397,6 +543,80 @@ export function MatchAdminPage() {
             <Button variant="destructive" loading={submittingOverride} onClick={submitOverride}>Confirm Override</Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Complete / Edit Player Profile Modal */}
+      <Modal
+        open={Boolean(editingPlayer)}
+        onClose={() => setEditingPlayer(null)}
+        title={editingPlayer ? `Complete Profile — ${editingPlayer.fullName}` : 'Player Profile'}
+      >
+        <form onSubmit={submitCompleteProfile} className="space-y-3 text-sm">
+          <p className="rounded-lg bg-[#DBEAFE]/60 p-2.5 text-xs text-[#1E3A8A]">
+            Adding a mobile number marks this profile complete so it can be mapped/claimed later. All past runs, wickets, and scorecards stay linked to this exact player.
+          </p>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">Full name *</label>
+            <input
+              required
+              value={profileForm.fullName}
+              onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+              className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Mobile number (e.g. +919876543210)</label>
+              <input
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                placeholder="+91..."
+                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Email (optional)</label>
+              <input
+                type="email"
+                value={profileForm.email}
+                onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                placeholder="player@example.com"
+                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Playing role</label>
+              <select
+                value={profileForm.playingRole}
+                onChange={(e) => setProfileForm({ ...profileForm, playingRole: e.target.value })}
+                className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-2"
+              >
+                <option value="">Not set</option>
+                <option value="BATTER">Batter</option>
+                <option value="BOWLER">Bowler</option>
+                <option value="ALL_ROUNDER">All-rounder</option>
+                <option value="WICKETKEEPER">Wicketkeeper</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Jersey #</label>
+              <input
+                type="number"
+                min={0}
+                max={999}
+                value={profileForm.jerseyNumber}
+                onChange={(e) => setProfileForm({ ...profileForm, jerseyNumber: e.target.value })}
+                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setEditingPlayer(null)}>Cancel</Button>
+            <Button type="submit" loading={savingProfile}>Save Profile</Button>
+          </div>
+        </form>
       </Modal>
     </DashboardLayout>
   );

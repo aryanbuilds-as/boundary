@@ -42,6 +42,7 @@ export function serializePublicPlayer(player) {
     bowlingStyle: p.bowlingStyle || null,
     photoUrl: p.photoUrl || null,
     isLinked: Boolean(p.userId),
+    isProfileComplete: p.isProfileComplete !== false,
   };
 }
 
@@ -54,11 +55,12 @@ export function serializeAdminPlayer(player) {
   return {
     _id: p._id,
     fullName: p.fullName,
-    phone: p.phone,
-    normalizedPhone: p.normalizedPhone,
+    phone: p.phone || null,
+    normalizedPhone: p.normalizedPhone || null,
     email: p.email || null,
     userId: p.userId || null,
     profileStatus: p.profileStatus || (p.userId ? 'CLAIMED' : 'UNCLAIMED'),
+    isProfileComplete: p.isProfileComplete !== false,
     playingRole: p.playingRole || null,
     jerseyNumber: p.jerseyNumber ?? null,
     battingStyle: p.battingStyle || null,

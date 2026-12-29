@@ -172,9 +172,13 @@ export function MatchCentrePage() {
         <section className="rounded-2xl border border-[#C4C6CF] bg-[#0F2544] p-4 text-white sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#D6E3FF]">
-              <Link to={`/tournaments/${match.tournamentId?.slug || ''}`} className="font-semibold hover:underline">
-                {match.tournamentId?.name || 'Tournament'}
-              </Link>
+              {match.tournamentId?.slug ? (
+                <Link to={`/tournaments/${match.tournamentId.slug}`} className="font-semibold hover:underline">
+                  {match.tournamentId.name}
+                </Link>
+              ) : (
+                <span className="font-semibold">Single Match</span>
+              )}
               <span>·</span>
               <span>{match.venue || 'Venue TBD'}</span>
               <StatusBadge status={match.status} />

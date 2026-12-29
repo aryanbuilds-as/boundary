@@ -28,6 +28,9 @@ import { validate } from '../middleware/validate.js';
 import {
   updateMatchSchema,
   createPlayerSchema,
+  quickMatchSchema,
+  quickMatchPlayerSchema,
+  completeMatchPlayerSchema,
   assignScorerSchema,
   assignMatchAdminSchema,
   startInningsSchema,
@@ -90,9 +93,148 @@ function enrichScorecardNames(inningsList = [], playerMap = {}) {
   });
 }
 
-// GET /api/v1/matches (public listing with optional status filter)
+// Helper to derive a short code from a team name (e.g. "Street Kings" -> "STK")
+function deriveTeamShortName(name, fallback = 'TM') {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return words
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 4)
+      .toUpperCase();
+  }
+  const clean = String(name || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  return (clean.slice(0, 3) || fallback).padEnd(2, 'X');
+}
+
+// POST /api/v1/matches/quick — create a standalone single match (no tournament needed)
+// Teams can be created by name alone; player profiles can be added with just names and completed later.
+router.post(
+  '/quick',
+  authenticate,
+  validate(quickMatchSchema),
+  asyncHandler(async (req, res) => {
+    const {
+      teamAName,
+      teamAShortName,
+      teamAPlayers = [],
+      teamBName,
+      teamBShortName,
+      teamBPlayers = [],
+      title,
+      venue,
+      scheduledAt,
+      format,
+      oversPerInnings,
+      playersPerTeam,
+    } = req.body;
+
+    if (teamAName.trim().toLowerCase() === teamBName.trim().toLowerCase()) {
+      throw new BadRequestError('Team A and Team B must have different names.');
+    }
+
+    const [teamA, teamB] = await Promise.all([
+      Team.create({
+        name: teamAName.trim(),
+        shortName: (teamAShortName?.trim() || deriveTeamShortName(teamAName, 'TA')).toUpperCase(),
+        primaryColor: '#0F2544',
+        createdByUserId: req.user._id,
+      }),
+      Team.create({
+        name: teamBName.trim(),
+        shortName: (teamBShortName?.trim() || deriveTeamShortName(teamBName, 'TB')).toUpperCase(),
+        primaryColor: '#076C50',
+        createdByUserId: req.user._id,
+      }),
+    ]);
+
+    const cleanNames = (arr) =>
+      [...new Set((arr || []).map((n) => String(n || '').trim()).filter(Boolean))];
+    const namesA = cleanNames(teamAPlayers);
+    const namesB = cleanNames(teamBPlayers);
+
+    const maxSquad = Math.max(playersPerTeam || 11, namesA.length, namesB.length, 2);
+
+    const match = await Match.create({
+      tournamentId: null,
+      isStandalone: true,
+      matchNumber: 1,
+      title: title?.trim() || `${teamA.name} vs ${teamB.name}`,
+      teamAId: teamA._id,
+      teamBId: teamB._id,
+      venue: venue?.trim() || '',
+      scheduledAt: scheduledAt ? new Date(scheduledAt) : new Date(),
+      format: format || 'CUSTOM',
+      oversPerInnings: oversPerInnings || 10,
+      maxOversPerBowler: Math.max(1, Math.ceil((oversPerInnings || 10) / 5)),
+      playersPerTeam: Math.min(15, maxSquad),
+      status: 'SCHEDULED',
+      createdByUserId: req.user._id,
+    });
+
+    const createQuickSquad = async (names, teamDoc) => {
+      if (names.length === 0) return [];
+      const createdProfiles = await PlayerProfile.insertMany(
+        names.map((fullName) => ({
+          fullName,
+          phone: null,
+          normalizedPhone: null,
+          isProfileComplete: false,
+          userId: null,
+          profileStatus: 'UNCLAIMED',
+          createdByUserId: req.user._id,
+          createdByTournamentId: null,
+          createdByMatchId: match._id,
+        }))
+      );
+      await TeamPlayer.insertMany(
+        createdProfiles.map((p) => ({
+          teamId: teamDoc._id,
+          playerId: p._id,
+          tournamentId: null,
+          addedByUserId: req.user._id,
+        }))
+      );
+      return createdProfiles;
+    };
+
+    const [playersA, playersB] = await Promise.all([
+      createQuickSquad(namesA, teamA),
+      createQuickSquad(namesB, teamB),
+    ]);
+
+    if (playersA.length > 0 || playersB.length > 0) {
+      match.playingXiTeamA = playersA.map((p) => ({ playerId: p._id, isCaptain: false, isWicketkeeper: false }));
+      match.playingXiTeamB = playersB.map((p) => ({ playerId: p._id, isCaptain: false, isWicketkeeper: false }));
+      await match.save();
+    }
+
+    recordActivity({
+      actorUserId: req.user._id,
+      matchId: match._id,
+      entityType: 'Match',
+      entityId: match._id,
+      action: 'STANDALONE_MATCH_CREATED',
+      summary: `Created quick match: ${teamA.name} vs ${teamB.name} (${match.oversPerInnings} ov)`,
+    }).catch(() => {});
+
+    res.status(201).json({
+      success: true,
+      data: {
+        match,
+        teamA,
+        teamB,
+        playersA: playersA.map(serializeAdminPlayer),
+        playersB: playersB.map(serializeAdminPlayer),
+      },
+    });
+  })
+);
+
+// GET /api/v1/matches (public listing with optional status filter, or ?mine=true for standalone matches)
 router.get(
   '/',
+  optionalAuthenticate,
   asyncHandler(async (req, res) => {
     const filter = {};
     if (req.query.status) {
@@ -101,10 +243,20 @@ router.get(
     if (req.query.format) filter.format = req.query.format;
     if (req.query.tournamentId) filter.tournamentId = req.query.tournamentId;
 
-    // Exclude private tournament matches
-    const publicTournaments = await Tournament.find({ visibility: { $ne: 'PRIVATE' } }).select('_id').lean();
-    if (!filter.tournamentId) {
-      filter.tournamentId = { $in: publicTournaments.map((t) => t._id) };
+    if (req.query.mine === 'true') {
+      if (!req.user) {
+        return res.json({ success: true, data: { matches: [] } });
+      }
+      filter.isStandalone = true;
+      filter.createdByUserId = req.user._id;
+    } else if (!filter.tournamentId) {
+      // Include public tournament matches AND standalone single matches
+      const publicTournaments = await Tournament.find({ visibility: { $ne: 'PRIVATE' } }).select('_id').lean();
+      filter.$or = [
+        { tournamentId: { $in: publicTournaments.map((t) => t._id) } },
+        { isStandalone: true },
+        { tournamentId: null },
+      ];
     }
 
     const matches = await Match.find(filter)
@@ -141,7 +293,7 @@ router.get(
         ? ManOfTheMatchAward.findOne({ matchId: match._id }).lean()
         : Promise.resolve(null),
       TeamPlayer.find({
-        tournamentId: match.tournamentId?._id || match.tournamentId,
+        tournamentId: match.tournamentId ? (match.tournamentId?._id || match.tournamentId) : null,
         teamId: { $in: [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId] },
         isActive: true,
       })
@@ -302,36 +454,75 @@ router.patch(
   })
 );
 
-// POST /api/v1/matches/:matchId/players (match-scoped admin may create player profiles only within this match scope)
+// GET /api/v1/matches/:matchId/players (admin list of players for this match, including incomplete profiles)
+router.get(
+  '/:matchId/players',
+  authenticate,
+  requireMatchAdmin('matchId'),
+  asyncHandler(async (req, res) => {
+    const match = await Match.findById(req.params.matchId).lean();
+    if (!match) throw new NotFoundError('Match not found');
+
+    const members = await TeamPlayer.find({
+      tournamentId: match.tournamentId || null,
+      teamId: { $in: [match.teamAId, match.teamBId] },
+      isActive: true,
+    })
+      .populate('teamId', 'name shortName primaryColor')
+      .populate('playerId')
+      .lean();
+
+    const players = members
+      .filter((m) => m.playerId)
+      .map((m) => ({
+        ...serializeAdminPlayer(m.playerId),
+        team: m.teamId
+          ? { _id: m.teamId._id, name: m.teamId.name, shortName: m.teamId.shortName, primaryColor: m.teamId.primaryColor }
+          : null,
+      }));
+
+    res.json({ success: true, data: { players } });
+  })
+);
+
+// POST /api/v1/matches/:matchId/players (match-scoped admin may create player profiles;
+// phone is optional on standalone quick matches so profiles can be completed later!)
 router.post(
   '/:matchId/players',
   authenticate,
   requireMatchAdmin('matchId'),
-  validate(createPlayerSchema),
+  validate(quickMatchPlayerSchema),
   asyncHandler(async (req, res) => {
-    const match = await Match.findById(req.params.matchId).lean();
+    const match = await Match.findById(req.params.matchId);
     if (!match) throw new NotFoundError('Match not found');
 
     if (req.body.teamId && ![String(match.teamAId), String(match.teamBId)].includes(String(req.body.teamId))) {
       throw new ForbiddenError('Match admin may only add players to the teams in this match.');
     }
 
-    const normalizedPhone = normalizePhone(req.body.phone);
-    if (!isValidNormalizedPhone(normalizedPhone)) {
-      throw new BadRequestError('Please enter a valid mobile number (e.g. +919876543210).');
+    const rawPhone = String(req.body.phone || '').trim();
+    let normalizedPhone = null;
+    if (rawPhone) {
+      normalizedPhone = normalizePhone(rawPhone);
+      if (!isValidNormalizedPhone(normalizedPhone)) {
+        throw new BadRequestError('Please enter a valid mobile number (e.g. +919876543210).');
+      }
+    } else if (!match.isStandalone && match.tournamentId) {
+      throw new BadRequestError('Mobile number is required when adding players to a tournament match.');
     }
 
     const profile = await PlayerProfile.create({
       fullName: req.body.fullName,
-      phone: req.body.phone,
+      phone: rawPhone || null,
       normalizedPhone,
+      isProfileComplete: Boolean(normalizedPhone),
       email: req.body.email || null,
       playingRole: req.body.playingRole || null,
       jerseyNumber: req.body.jerseyNumber ?? null,
       userId: null,
       profileStatus: 'UNCLAIMED',
       createdByUserId: req.user._id,
-      createdByTournamentId: match.tournamentId,
+      createdByTournamentId: match.tournamentId || null,
       createdByMatchId: match._id,
     });
 
@@ -339,20 +530,82 @@ router.post(
       await TeamPlayer.create({
         teamId: req.body.teamId,
         playerId: profile._id,
-        tournamentId: match.tournamentId,
+        tournamentId: match.tournamentId || null,
         jerseyNumber: profile.jerseyNumber,
         addedByUserId: req.user._id,
       });
+      // For standalone matches, automatically include the newly added player in Playing XI
+      if (match.isStandalone || !match.tournamentId) {
+        if (String(req.body.teamId) === String(match.teamAId)) {
+          match.playingXiTeamA.push({ playerId: profile._id, isCaptain: false, isWicketkeeper: false });
+        } else {
+          match.playingXiTeamB.push({ playerId: profile._id, isCaptain: false, isWicketkeeper: false });
+        }
+        await match.save();
+      }
     }
 
     await PlayerProfileLinkAuditLog.create({
       playerProfileId: profile._id,
       action: 'PROFILE_CREATED',
       actorUserId: req.user._id,
-      note: `Created by match-scoped admin within match ${match._id}`,
+      note: `Created by match-scoped admin within match ${match._id}${normalizedPhone ? '' : ' (incomplete profile — phone pending)'}`,
     });
 
     res.status(201).json({ success: true, data: { player: serializeAdminPlayer(profile) } });
+  })
+);
+
+// PATCH /api/v1/matches/:matchId/players/:playerId — complete or update player profile later
+// Keeps the exact same PlayerProfile._id so all past match performances remain mapped!
+router.patch(
+  '/:matchId/players/:playerId',
+  authenticate,
+  requireMatchAdmin('matchId'),
+  validate(completeMatchPlayerSchema),
+  asyncHandler(async (req, res) => {
+    const match = await Match.findById(req.params.matchId).lean();
+    if (!match) throw new NotFoundError('Match not found');
+
+    const membership = await TeamPlayer.findOne({
+      tournamentId: match.tournamentId || null,
+      teamId: { $in: [match.teamAId, match.teamBId] },
+      playerId: req.params.playerId,
+      isActive: true,
+    }).lean();
+    if (!membership) {
+      throw new ForbiddenError('This player does not belong to this match.');
+    }
+
+    const profile = await PlayerProfile.findById(req.params.playerId);
+    if (!profile) throw new NotFoundError('Player profile not found');
+
+    if (req.body.fullName !== undefined) profile.fullName = req.body.fullName;
+    if (req.body.email !== undefined) profile.email = req.body.email || null;
+    if (req.body.playingRole !== undefined) profile.playingRole = req.body.playingRole || null;
+    if (req.body.jerseyNumber !== undefined) profile.jerseyNumber = req.body.jerseyNumber ?? null;
+    if (req.body.battingStyle !== undefined) profile.battingStyle = req.body.battingStyle || null;
+    if (req.body.bowlingStyle !== undefined) profile.bowlingStyle = req.body.bowlingStyle || null;
+
+    if (req.body.phone !== undefined) {
+      const rawPhone = String(req.body.phone || '').trim();
+      if (rawPhone) {
+        const normalizedPhone = normalizePhone(rawPhone);
+        if (!isValidNormalizedPhone(normalizedPhone)) {
+          throw new BadRequestError('Please enter a valid mobile number (e.g. +919876543210).');
+        }
+        profile.phone = rawPhone;
+        profile.normalizedPhone = normalizedPhone;
+        profile.isProfileComplete = true;
+      } else {
+        profile.phone = null;
+        profile.normalizedPhone = null;
+        profile.isProfileComplete = false;
+      }
+    }
+
+    await profile.save();
+    res.json({ success: true, data: { player: serializeAdminPlayer(profile) } });
   })
 );
 

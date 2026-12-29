@@ -11,7 +11,8 @@ const playingXiEntrySchema = new mongoose.Schema(
 
 const matchSchema = new mongoose.Schema(
   {
-    tournamentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tournament', required: true, index: true },
+    tournamentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tournament', default: null, index: true },
+    isStandalone: { type: Boolean, default: false, index: true },
     matchNumber: { type: Number, default: 1 },
     title: { type: String, trim: true, maxlength: 180, default: '' },
     teamAId: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', required: true },

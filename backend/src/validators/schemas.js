@@ -264,3 +264,37 @@ export const appointPlatformAdminSchema = z.object({
   userId: objectId,
   reason: z.string().trim().min(5).max(400),
 });
+
+export const quickMatchSchema = z.object({
+  teamAName: z.string().trim().min(2, 'Team A name is required').max(100),
+  teamAShortName: z.string().trim().max(8).optional(),
+  teamAPlayers: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
+  teamBName: z.string().trim().min(2, 'Team B name is required').max(100),
+  teamBShortName: z.string().trim().max(8).optional(),
+  teamBPlayers: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
+  title: z.string().trim().max(180).optional(),
+  venue: z.string().trim().max(160).optional(),
+  scheduledAt: z.string().optional(),
+  format: z.enum(['T10', 'T20', 'ODI', 'CUSTOM']).default('CUSTOM'),
+  oversPerInnings: z.coerce.number().int().min(1).max(100).default(10),
+  playersPerTeam: z.coerce.number().int().min(2).max(15).default(11),
+});
+
+export const quickMatchPlayerSchema = z.object({
+  fullName: z.string().trim().min(1, 'Player name is required').max(120),
+  phone: z.string().trim().max(32).optional().nullable().or(z.literal('')),
+  email: z.string().trim().toLowerCase().email().max(180).optional().or(z.literal('')).nullable(),
+  playingRole: z.enum(['BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKETKEEPER']).nullable().optional(),
+  jerseyNumber: z.coerce.number().int().min(0).max(999).nullable().optional(),
+  teamId: objectId.nullable().optional(),
+});
+
+export const completeMatchPlayerSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(32).optional().nullable().or(z.literal('')),
+  email: z.string().trim().toLowerCase().email().max(180).optional().or(z.literal('')).nullable(),
+  playingRole: z.enum(['BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKETKEEPER']).nullable().optional(),
+  jerseyNumber: z.coerce.number().int().min(0).max(999).nullable().optional(),
+  battingStyle: z.string().trim().max(60).nullable().optional(),
+  bowlingStyle: z.string().trim().max(60).nullable().optional(),
+});

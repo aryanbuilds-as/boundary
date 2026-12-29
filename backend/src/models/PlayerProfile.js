@@ -3,9 +3,11 @@ import mongoose from 'mongoose';
 const playerProfileSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true, maxlength: 120 },
-    phone: { type: String, required: true, trim: true, maxlength: 32 },
+    phone: { type: String, default: null, trim: true, maxlength: 32 },
     // Normalized E.164 number. Intentionally NOT globally unique (shared family numbers/data entry).
-    normalizedPhone: { type: String, required: true, trim: true, maxlength: 20, index: true },
+    // Nullable for quick-match placeholder players whose full profile is completed later.
+    normalizedPhone: { type: String, default: null, trim: true, maxlength: 20, index: true },
+    isProfileComplete: { type: Boolean, default: true, index: true },
     email: { type: String, lowercase: true, trim: true, default: null, maxlength: 180 },
     // One-to-one link to User when claimed/linked via secure verified flow. Null by default.
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

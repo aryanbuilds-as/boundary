@@ -25,11 +25,11 @@ async function loadPlayerMap(match, deliveries = [], extraIds = []) {
   }
 
   // Only query TeamPlayer fallback when Playing XI isn't fully set (saves a DB round-trip per ball!)
-  if ((xiA.length === 0 || xiB.length === 0) && match.tournamentId) {
+  if (xiA.length === 0 || xiB.length === 0) {
     const teamIds = [match.teamAId?._id || match.teamAId, match.teamBId?._id || match.teamBId].filter(Boolean);
     if (teamIds.length > 0) {
       const squadRows = await TeamPlayer.find({
-        tournamentId: match.tournamentId?._id || match.tournamentId,
+        tournamentId: match.tournamentId ? (match.tournamentId?._id || match.tournamentId) : null,
         teamId: { $in: teamIds },
         isActive: true,
       })
@@ -204,10 +204,12 @@ export async function syncInningsAndMatchSnapshot({
         matchId: String(match._id),
         result: match.result,
       });
-      io.to(`tournament:${match.tournamentId}`).emit('leaderboard:updated', {
-        tournamentId: String(match.tournamentId),
-        matchId: String(match._id),
-      });
+      if (match.tournamentId) {
+        io.to(`tournament:${match.tournamentId}`).emit('leaderboard:updated', {
+          tournamentId: String(match.tournamentId),
+          matchId: String(match._id),
+        });
+      }
     }
   }
 

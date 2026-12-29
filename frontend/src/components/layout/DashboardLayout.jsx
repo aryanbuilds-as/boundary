@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Menu,
   X,
+  Zap,
 } from 'lucide-react';
 import { useAuth } from '../../store/AuthContext.jsx';
 
@@ -23,6 +24,7 @@ export function DashboardLayout({ title, subtitle, actions = null, children }) {
 
   const items = [
     { to: '/admin', label: 'Admin Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin/matches/new', label: 'Quick Single Match', icon: Zap },
     { to: '/admin/tournaments/new', label: 'Create Tournament', icon: Trophy },
     { to: '/scorer', label: 'Scorer Matches', icon: ClipboardList },
     { to: '/player/dashboard', label: 'Player Dashboard', icon: User },

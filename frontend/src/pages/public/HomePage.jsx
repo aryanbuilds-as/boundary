@@ -53,9 +53,12 @@ export function HomePage() {
               Organize local leagues and championships with role-scoped administration, ball-by-ball offline scoring, live public scorecards, and automatic Man of the Match awards.
             </p>
             <div className="flex flex-wrap gap-2.5 pt-1 sm:gap-3 sm:pt-2">
+              <Link to="/admin/matches/new" className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg bg-[#076C50] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#05523D] sm:px-5">
+                Quick Match
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
               <Link to="/admin/tournaments/new" className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg bg-[#BE123C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9F1239] sm:px-5">
                 Create Tournament
-                <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
               <Link to="/live" className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 sm:px-5">
                 View Live Matches

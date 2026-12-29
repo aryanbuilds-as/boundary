@@ -31,7 +31,9 @@ export async function recalculateAndPersistMatchMvp(
   const [tournament, teams, innings, deliveries] = await Promise.all([
     preloaded?.tournament
       ? Promise.resolve(preloaded.tournament)
-      : Tournament.findById(match.tournamentId).select('mvpBenchmarks format').lean(),
+      : match.tournamentId
+        ? Tournament.findById(match.tournamentId).select('mvpBenchmarks format').lean()
+        : Promise.resolve(null),
     preloaded?.teams
       ? Promise.resolve(preloaded.teams)
       : Team.find({ _id: { $in: [match.teamAId, match.teamBId] } }).select('name shortName').lean(),

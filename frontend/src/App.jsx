@@ -22,6 +22,7 @@ import { RegisterPage } from './pages/public/RegisterPage.jsx';
 import { PlayerDashboardPage } from './pages/player/PlayerDashboardPage.jsx';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.jsx';
 import { CreateTournamentPage } from './pages/admin/CreateTournamentPage.jsx';
+import { QuickMatchPage } from './pages/admin/QuickMatchPage.jsx';
 import { ManageTournamentPage } from './pages/admin/ManageTournamentPage.jsx';
 import { MatchAdminPage } from './pages/admin/MatchAdminPage.jsx';
 import { ActivityHistoryPage } from './pages/admin/ActivityHistoryPage.jsx';
@@ -65,6 +66,7 @@ export default function App() {
       {/* Tournament Admin */}
       <Route path="/admin" element={<RequireAuth><AdminDashboardPage /></RequireAuth>} />
       <Route path="/admin/tournaments/new" element={<RequireAuth><CreateTournamentPage /></RequireAuth>} />
+      <Route path="/admin/matches/new" element={<RequireAuth><QuickMatchPage /></RequireAuth>} />
       <Route path="/admin/tournaments/:tournamentId" element={<RequireAuth><ManageTournamentPage /></RequireAuth>} />
       <Route path="/admin/matches/:matchId" element={<RequireAuth><MatchAdminPage /></RequireAuth>} />
       <Route path="/admin/activity" element={<RequireAuth><ActivityHistoryPage /></RequireAuth>} />

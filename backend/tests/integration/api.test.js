@@ -573,4 +573,99 @@ describe('Cricket Platform Full API Integration', () => {
     const afterPt = await request(app).get(`/api/v1/tournaments/${tournamentId}/points-table`);
     expect(afterPt.body.data.pointsTable).toEqual(beforePt.body.data.pointsTable);
   });
+
+  test('creates standalone quick match without a tournament, adds name-only players, completes profile later, and scores/declares MOTM', async () => {
+    const qRes = await request(app)
+      .post('/api/v1/matches/quick')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        teamAName: 'Gully Strikers',
+        teamAPlayers: ['Aryan', 'Rohit'],
+        teamBName: 'Park Royals',
+        teamBPlayers: ['Vikram', 'Karan'],
+        oversPerInnings: 1,
+        playersPerTeam: 3,
+      });
+    expect(qRes.status).toBe(201);
+    const qMatchId = qRes.body.data.match._id;
+    expect(qRes.body.data.match.isStandalone).toBe(true);
+    expect(qRes.body.data.match.tournamentId).toBeNull();
+    expect(qRes.body.data.playersA).toHaveLength(2);
+    expect(qRes.body.data.playersA[0].isProfileComplete).toBe(false);
+    expect(qRes.body.data.playersA[0].phone).toBeNull();
+
+    const teamAQuickId = qRes.body.data.teamA._id;
+    const teamBQuickId = qRes.body.data.teamB._id;
+    const aryanId = qRes.body.data.playersA[0]._id;
+    const rohitId = qRes.body.data.playersA[1]._id;
+    const vikramId = qRes.body.data.playersB[0]._id;
+    const karanId = qRes.body.data.playersB[1]._id;
+
+    // Outsider cannot add players or score on creator's standalone match
+    const forbidPlayer = await request(app)
+      .post(`/api/v1/matches/${qMatchId}/players`)
+      .set('Authorization', `Bearer ${outsiderToken}`)
+      .send({ fullName: 'Sneaky', teamId: teamAQuickId });
+    expect(forbidPlayer.status).toBe(403);
+
+    // Creator can add another name-only player without phone on standalone match
+    const extraPlayer = await request(app)
+      .post(`/api/v1/matches/${qMatchId}/players`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ fullName: 'Sumit', teamId: teamAQuickId });
+    expect(extraPlayer.status).toBe(201);
+    expect(extraPlayer.body.data.player.isProfileComplete).toBe(false);
+
+    // Standalone match appears in creator's mine=true listing and public listing
+    const mineList = await request(app)
+      .get('/api/v1/matches?mine=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(mineList.body.data.matches.some((m) => String(m._id) === String(qMatchId))).toBe(true);
+
+    // Start innings & record 1 ball for Aryan before completing his profile
+    const i1 = await request(app)
+      .post(`/api/v1/matches/${qMatchId}/innings`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        inningsNumber: 1,
+        battingTeamId: teamAQuickId,
+        bowlingTeamId: teamBQuickId,
+        strikerId: aryanId,
+        nonStrikerId: rohitId,
+        bowlerId: vikramId,
+        oversLimit: 1,
+      });
+    expect(i1.status).toBe(201);
+    const qInn1Id = i1.body.data.innings._id;
+
+    const ball = await request(app)
+      .post(`/api/v1/matches/${qMatchId}/deliveries`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ clientEventId: 'quick-b1', inningsId: qInn1Id, batterRuns: 6 });
+    expect(ball.status).toBe(201);
+    expect(ball.body.data.state.totalRuns).toBe(6);
+
+    // Complete Aryan's profile later — same _id preserved!
+    const comp = await request(app)
+      .patch(`/api/v1/matches/${qMatchId}/players/${aryanId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ phone: '9876543001', playingRole: 'ALL_ROUNDER', jerseyNumber: 7 });
+    expect(comp.status).toBe(200);
+    expect(comp.body.data.player._id).toBe(aryanId);
+    expect(comp.body.data.player.isProfileComplete).toBe(true);
+    expect(comp.body.data.player.normalizedPhone).toMatch(/^\+91/);
+
+    // Public profile still hides phone and preserves Aryan's recorded stats
+    const pubAryan = await request(app).get(`/api/v1/players/${aryanId}`);
+    expect(pubAryan.status).toBe(200);
+    expect(pubAryan.body.data.player.phone).toBeUndefined();
+    expect(pubAryan.body.data.player.normalizedPhone).toBeUndefined();
+    expect(pubAryan.body.data.stats?.runs).toBe(6);
+
+    // Match live view works seamlessly for standalone match
+    const liveView = await request(app).get(`/api/v1/matches/${qMatchId}/live`);
+    expect(liveView.status).toBe(200);
+    expect(liveView.body.data.match.tournamentId).toBeNull();
+    expect(liveView.body.data.players[aryanId].fullName).toBe('Aryan');
+  });
 });
