@@ -14,7 +14,7 @@ export function MatchCard({ match, linkTo }) {
   return (
     <Link
       to={target}
-      className="group block rounded-xl border border-[#C4C6CF] bg-white p-4 transition-colors duration-100 hover:border-[#0F2544]"
+      className="group block rounded-2xl border border-[#E5D8C6] bg-white p-4 shadow-sm transition-all duration-150 hover:border-[#6B1253]/50 hover:shadow-md"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -30,14 +30,14 @@ export function MatchCard({ match, linkTo }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-              style={{ backgroundColor: teamA.primaryColor || '#0F2544' }}
+              style={{ backgroundColor: teamA.primaryColor || '#2A1742' }}
             >
               {teamA.shortName || 'TA'}
             </span>
-            <span className="truncate text-sm font-semibold text-[#1B1B1E]">{teamA.name || 'Team A'}</span>
+            <span className="truncate text-sm font-semibold text-[#211B10]">{teamA.name || 'Team A'}</span>
           </div>
           {match.status !== 'SCHEDULED' && (
-            <span className="tnum text-base font-bold text-[#0F2544] shrink-0">
+            <span className="tnum text-base font-bold text-[#2A1742] shrink-0">
               {scoreA.runs}/{scoreA.wickets} <span className="text-xs font-normal text-[#44474E]">({scoreA.overs} ov)</span>
             </span>
           )}
@@ -47,26 +47,26 @@ export function MatchCard({ match, linkTo }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-              style={{ backgroundColor: teamB.primaryColor || '#076C50' }}
+              style={{ backgroundColor: teamB.primaryColor || '#006C4A' }}
             >
               {teamB.shortName || 'TB'}
             </span>
-            <span className="truncate text-sm font-semibold text-[#1B1B1E]">{teamB.name || 'Team B'}</span>
+            <span className="truncate text-sm font-semibold text-[#211B10]">{teamB.name || 'Team B'}</span>
           </div>
           {match.status !== 'SCHEDULED' && (
-            <span className="tnum text-base font-bold text-[#0F2544] shrink-0">
+            <span className="tnum text-base font-bold text-[#2A1742] shrink-0">
               {scoreB.runs}/{scoreB.wickets} <span className="text-xs font-normal text-[#44474E]">({scoreB.overs} ov)</span>
             </span>
           )}
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E3E2E5] pt-2.5 text-xs text-[#44474E]">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EDE2D3] pt-2.5 text-xs text-[#44474E]">
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           {match.result?.summary ? (
-            <span className="font-semibold text-[#076C50] truncate">{match.result.summary}</span>
+            <span className="font-semibold text-[#006C4A] truncate">{match.result.summary}</span>
           ) : match.targetRuns && match.status === 'LIVE' ? (
-            <span className="tnum font-semibold text-[#BE123C]">Target {match.targetRuns} · Need {match.summary?.runsNeeded ?? '-'}</span>
+            <span className="tnum font-semibold text-[#B02D21]">Target {match.targetRuns} · Need {match.summary?.runsNeeded ?? '-'}</span>
           ) : (
             <>
               <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -74,7 +74,7 @@ export function MatchCard({ match, linkTo }) {
             </>
           )}
         </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#74777E] group-hover:text-[#0F2544]" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#74777E] group-hover:text-[#2A1742]" />
       </div>
     </Link>
   );

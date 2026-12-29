@@ -25,7 +25,7 @@ export function ManageTournamentPage() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
-  const [teamForm, setTeamForm] = useState({ name: '', shortName: '', city: '', primaryColor: '#0F2544', logoUrl: '' });
+  const [teamForm, setTeamForm] = useState({ name: '', shortName: '', city: '', primaryColor: '#2A1742', logoUrl: '' });
   const [playerForm, setPlayerForm] = useState({ fullName: '', phone: '', email: '', playingRole: 'ALL_ROUNDER', jerseyNumber: '', teamId: '', photoUrl: '' });
   const [matchForm, setMatchForm] = useState({ teamAId: '', teamBId: '', venue: '', scheduledAt: toLocalDateTimeInput() });
 
@@ -61,7 +61,7 @@ export function ManageTournamentPage() {
         ...teamForm,
         logoUrl: teamForm.logoUrl || null,
       });
-      setTeamForm({ name: '', shortName: '', city: '', primaryColor: '#0F2544', logoUrl: '' });
+      setTeamForm({ name: '', shortName: '', city: '', primaryColor: '#2A1742', logoUrl: '' });
       setMsg('Team added successfully.');
       load();
     } catch (err) {
@@ -201,7 +201,7 @@ export function ManageTournamentPage() {
       title={tournament.name}
       subtitle={`${tournament.format} · ${tournament.oversPerInnings} ov · ${tournament.location || 'TBD'}`}
       actions={
-        <Link to={`/tournaments/${tournament.slug}`} className="rounded-lg border border-[#C4C6CF] px-3 py-1.5 text-xs font-semibold text-[#0F2544]">
+        <Link to={`/tournaments/${tournament.slug}`} className="rounded-lg border border-[#E5D8C6] px-3 py-1.5 text-xs font-semibold text-[#2A1742]">
           View Public Page
         </Link>
       }
@@ -210,13 +210,13 @@ export function ManageTournamentPage() {
         <ErrorBanner message={error} />
         {msg && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2.5 text-sm text-[#064E3B]">{msg}</div>}
 
-        <div className="flex gap-2 border-b border-[#C4C6CF] pb-2">
+        <div className="flex gap-2 border-b border-[#E5D8C6] pb-2">
           {['teams', 'players', 'matches'].map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize cursor-pointer ${tab === t ? 'bg-[#0F2544] text-white' : 'text-[#44474E] hover:bg-[#EFEDF0]'}`}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize cursor-pointer ${tab === t ? 'bg-[#2A1742] text-white' : 'text-[#44474E] hover:bg-[#FAECDB]'}`}
             >
               {t} ({t === 'teams' ? teams.length : t === 'players' ? players.length : matches.length})
             </button>
@@ -225,33 +225,33 @@ export function ManageTournamentPage() {
 
         {tab === 'teams' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <form onSubmit={addTeam} className="space-y-3 rounded-xl border border-[#C4C6CF] bg-white p-5">
-              <h2 className="text-lg text-[#0F2544]">Add team</h2>
-              <input required placeholder="Team name" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
-              <input required maxLength={8} placeholder="Short code (e.g. RST)" value={teamForm.shortName} onChange={(e) => setTeamForm({ ...teamForm, shortName: e.target.value.toUpperCase() })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
-              <input placeholder="City (optional)" value={teamForm.city} onChange={(e) => setTeamForm({ ...teamForm, city: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+            <form onSubmit={addTeam} className="space-y-3 rounded-xl border border-[#E5D8C6] bg-white p-5">
+              <h2 className="text-lg text-[#2A1742]">Add team</h2>
+              <input required placeholder="Team name" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
+              <input required maxLength={8} placeholder="Short code (e.g. RST)" value={teamForm.shortName} onChange={(e) => setTeamForm({ ...teamForm, shortName: e.target.value.toUpperCase() })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
+              <input placeholder="City (optional)" value={teamForm.city} onChange={(e) => setTeamForm({ ...teamForm, city: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
               <ImageUpload label="Team logo (optional)" value={teamForm.logoUrl} onChange={(url) => setTeamForm({ ...teamForm, logoUrl: url })} category="teams" />
               <Button type="submit" className="w-full"><Plus className="h-4 w-4" /> Add Team</Button>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {teams.length === 0 ? <EmptyState title="No teams added yet" /> : teams.map((t) => (
-                <div key={t._id} className="flex items-center justify-between rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div key={t._id} className="flex items-center justify-between rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ backgroundColor: t.primaryColor || '#0F2544' }}>{t.shortName}</span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ backgroundColor: t.primaryColor || '#2A1742' }}>{t.shortName}</span>
                     <div>
-                      <div className="font-semibold text-[#0F2544]">{t.name}</div>
+                      <div className="font-semibold text-[#2A1742]">{t.name}</div>
                       <div className="text-xs text-[#44474E]">{t.squadCount || 0} players</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Link to={`/teams/${t._id}`} className="rounded-lg border border-[#C4C6CF] px-3 py-1.5 text-xs font-semibold text-[#0F2544] hover:bg-[#F5F3F6]">
+                    <Link to={`/teams/${t._id}`} className="rounded-lg border border-[#E5D8C6] px-3 py-1.5 text-xs font-semibold text-[#2A1742] hover:bg-[#FFF2E1]">
                       View
                     </Link>
                     <button
                       type="button"
                       onClick={() => deleteTeam(t)}
                       aria-label={`Delete ${t.name}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFE4E6] px-2.5 py-1.5 text-xs font-semibold text-[#881337] hover:bg-[#FECDD3] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFDAD5] px-2.5 py-1.5 text-xs font-semibold text-[#410000] hover:bg-[#FECDD3] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Delete</span>
@@ -265,35 +265,35 @@ export function ManageTournamentPage() {
 
         {tab === 'players' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <form onSubmit={addPlayer} className="space-y-3 rounded-xl border border-[#C4C6CF] bg-white p-5">
-              <h2 className="text-lg text-[#0F2544]">Add player profile</h2>
-              <div className="flex items-start gap-1.5 rounded-lg bg-[#DBEAFE] p-2.5 text-xs text-[#1E3A8A]">
+            <form onSubmit={addPlayer} className="space-y-3 rounded-xl border border-[#E5D8C6] bg-white p-5">
+              <h2 className="text-lg text-[#2A1742]">Add player profile</h2>
+              <div className="flex items-start gap-1.5 rounded-lg bg-[#E0F2FE] p-2.5 text-xs text-[#0C4A6E]">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>Admin-created profile. Can be used without a login account and stays ready for future verified phone claiming.</span>
               </div>
-              <input required placeholder="Full name *" value={playerForm.fullName} onChange={(e) => setPlayerForm({ ...playerForm, fullName: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
-              <input required placeholder="Mobile number * (e.g. +919876543210)" value={playerForm.phone} onChange={(e) => setPlayerForm({ ...playerForm, phone: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
-              <input type="email" placeholder="Email (optional)" value={playerForm.email} onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
-              <select value={playerForm.teamId} onChange={(e) => setPlayerForm({ ...playerForm, teamId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+              <input required placeholder="Full name *" value={playerForm.fullName} onChange={(e) => setPlayerForm({ ...playerForm, fullName: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
+              <input required placeholder="Mobile number * (e.g. +919876543210)" value={playerForm.phone} onChange={(e) => setPlayerForm({ ...playerForm, phone: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
+              <input type="email" placeholder="Email (optional)" value={playerForm.email} onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
+              <select value={playerForm.teamId} onChange={(e) => setPlayerForm({ ...playerForm, teamId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 <option value="">Assign to team (optional)</option>
                 {teams.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
               </select>
               <div className="grid grid-cols-2 gap-2">
-                <select value={playerForm.playingRole} onChange={(e) => setPlayerForm({ ...playerForm, playingRole: e.target.value })} className="rounded-lg border border-[#C4C6CF] px-2 py-2 text-sm">
+                <select value={playerForm.playingRole} onChange={(e) => setPlayerForm({ ...playerForm, playingRole: e.target.value })} className="rounded-lg border border-[#E5D8C6] px-2 py-2 text-sm">
                   <option value="BATTER">Batter</option>
                   <option value="BOWLER">Bowler</option>
                   <option value="ALL_ROUNDER">All-rounder</option>
                   <option value="WICKETKEEPER">Wicketkeeper</option>
                 </select>
-                <input type="number" min={0} max={999} placeholder="Jersey #" value={playerForm.jerseyNumber} onChange={(e) => setPlayerForm({ ...playerForm, jerseyNumber: e.target.value })} className="rounded-lg border border-[#C4C6CF] px-2 py-2 text-sm tnum" />
+                <input type="number" min={0} max={999} placeholder="Jersey #" value={playerForm.jerseyNumber} onChange={(e) => setPlayerForm({ ...playerForm, jerseyNumber: e.target.value })} className="rounded-lg border border-[#E5D8C6] px-2 py-2 text-sm tnum" />
               </div>
               <ImageUpload label="Player photo (optional)" value={playerForm.photoUrl} onChange={(url) => setPlayerForm({ ...playerForm, photoUrl: url })} category="players" />
               <Button type="submit" className="w-full"><Plus className="h-4 w-4" /> Create Player</Button>
             </form>
-            <div className="lg:col-span-2 overflow-x-auto rounded-xl border border-[#C4C6CF] bg-white">
+            <div className="lg:col-span-2 overflow-x-auto rounded-xl border border-[#E5D8C6] bg-white">
               {players.length === 0 ? <div className="p-6"><EmptyState title="No players created yet" /></div> : (
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-xs font-semibold text-[#44474E]">
+                  <thead className="border-b border-[#EDE2D3] bg-[#FFF2E1] text-xs font-semibold text-[#44474E]">
                     <tr>
                       <th className="px-4 py-3">Player</th>
                       <th className="px-3 py-3">Team</th>
@@ -302,19 +302,19 @@ export function ManageTournamentPage() {
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E3E2E5]">
+                  <tbody className="divide-y divide-[#EDE2D3]">
                     {players.map((p) => (
                       <tr key={`${p._id}-${p.team?._id || 'none'}`}>
-                        <td className="px-4 py-3 font-semibold text-[#0F2544]">{p.fullName}</td>
+                        <td className="px-4 py-3 font-semibold text-[#2A1742]">{p.fullName}</td>
                         <td className="px-3 py-3 text-[#44474E]">
                           {p.team ? (
-                            <span className="font-medium text-[#1B1B1E]">{p.team.shortName}</span>
+                            <span className="font-medium text-[#211B10]">{p.team.shortName}</span>
                           ) : (
                             <select
                               aria-label={`Assign ${p.fullName} to team`}
                               defaultValue=""
                               onChange={(e) => assignPlayerToTeam(p, e.target.value)}
-                              className="rounded-md border border-[#C4C6CF] bg-white px-2 py-1 text-xs text-[#0F2544]"
+                              className="rounded-md border border-[#E5D8C6] bg-white px-2 py-1 text-xs text-[#2A1742]"
                             >
                               <option value="">Unassigned — Assign...</option>
                               {teams.map((t) => (
@@ -325,7 +325,7 @@ export function ManageTournamentPage() {
                         </td>
                         <td className="tnum px-3 py-3 font-[Red_Hat_Mono] text-xs text-[#44474E]">{p.normalizedPhone || '-'}</td>
                         <td className="px-3 py-3">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.profileStatus === 'CLAIMED' ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#EFEDF0] text-[#44474E]'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p.profileStatus === 'CLAIMED' ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#FAECDB] text-[#44474E]'}`}>
                             {p.profileStatus || 'UNCLAIMED'}
                           </span>
                         </td>
@@ -346,7 +346,7 @@ export function ManageTournamentPage() {
                               type="button"
                               onClick={() => deletePlayer(p)}
                               aria-label={`Delete ${p.fullName}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFE4E6] px-2.5 py-1 text-xs font-semibold text-[#881337] hover:bg-[#FECDD3] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFDAD5] px-2.5 py-1 text-xs font-semibold text-[#410000] hover:bg-[#FECDD3] cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               <span>Delete</span>
@@ -364,19 +364,19 @@ export function ManageTournamentPage() {
 
         {tab === 'matches' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <form onSubmit={addMatch} className="space-y-3 rounded-xl border border-[#C4C6CF] bg-white p-5">
-              <h2 className="text-lg text-[#0F2544]">Schedule match</h2>
-              <select required value={matchForm.teamAId} onChange={(e) => setMatchForm({ ...matchForm, teamAId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+            <form onSubmit={addMatch} className="space-y-3 rounded-xl border border-[#E5D8C6] bg-white p-5">
+              <h2 className="text-lg text-[#2A1742]">Schedule match</h2>
+              <select required value={matchForm.teamAId} onChange={(e) => setMatchForm({ ...matchForm, teamAId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 <option value="">Select Team A *</option>
                 {teams.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
               </select>
-              <select required value={matchForm.teamBId} onChange={(e) => setMatchForm({ ...matchForm, teamBId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+              <select required value={matchForm.teamBId} onChange={(e) => setMatchForm({ ...matchForm, teamBId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 <option value="">Select Team B *</option>
                 {teams.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
               </select>
-              <input placeholder={`Venue (default: ${tournament.location || 'TBD'})`} value={matchForm.venue} onChange={(e) => setMatchForm({ ...matchForm, venue: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+              <input placeholder={`Venue (default: ${tournament.location || 'TBD'})`} value={matchForm.venue} onChange={(e) => setMatchForm({ ...matchForm, venue: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
               <div className="flex items-center gap-2">
-                <input type="datetime-local" required value={matchForm.scheduledAt} onChange={(e) => setMatchForm({ ...matchForm, scheduledAt: e.target.value })} className="flex-1 rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+                <input type="datetime-local" required value={matchForm.scheduledAt} onChange={(e) => setMatchForm({ ...matchForm, scheduledAt: e.target.value })} className="flex-1 rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
                 <button
                   type="button"
                   onClick={() =>
@@ -386,7 +386,7 @@ export function ManageTournamentPage() {
                       venue: f.venue || tournament.location || '',
                     }))
                   }
-                  className="shrink-0 rounded-lg border border-[#C4C6CF] bg-[#F5F3F6] px-2.5 py-2 text-xs font-semibold text-[#0F2544] hover:bg-[#E9E7EB] cursor-pointer"
+                  className="shrink-0 rounded-lg border border-[#E5D8C6] bg-[#FFF2E1] px-2.5 py-2 text-xs font-semibold text-[#2A1742] hover:bg-[#F4E6D5] cursor-pointer"
                 >
                   Now
                 </button>
@@ -398,18 +398,18 @@ export function ManageTournamentPage() {
             </form>
             <div className="lg:col-span-2 space-y-3">
               {matches.length === 0 ? <EmptyState title="No matches scheduled yet" /> : matches.map((m) => (
-                <div key={m._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div key={m._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#0F2544]">{m.teamAId?.name} vs {m.teamBId?.name}</span>
+                      <span className="font-semibold text-[#2A1742]">{m.teamAId?.name} vs {m.teamBId?.name}</span>
                       <StatusBadge status={m.status} />
                     </div>
                     <div className="text-xs text-[#44474E] mt-1">{m.venue || 'TBD'} · {formatDateTime(m.scheduledAt)}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Link to={`/admin/matches/${m._id}`} className="rounded-lg bg-[#0F2544] px-3 py-1.5 text-xs font-semibold text-white">Setup &amp; Admin</Link>
-                    <Link to={`/scorer/matches/${m._id}`} className="rounded-lg bg-[#076C50] px-3 py-1.5 text-xs font-semibold text-white">Score</Link>
-                    <Link to={`/matches/${m._id}`} className="rounded-lg border border-[#C4C6CF] px-3 py-1.5 text-xs font-semibold text-[#0F2544]">Public</Link>
+                    <Link to={`/admin/matches/${m._id}`} className="rounded-lg bg-[#2A1742] px-3 py-1.5 text-xs font-semibold text-white">Setup &amp; Admin</Link>
+                    <Link to={`/scorer/matches/${m._id}`} className="rounded-lg bg-[#006C4A] px-3 py-1.5 text-xs font-semibold text-white">Score</Link>
+                    <Link to={`/matches/${m._id}`} className="rounded-lg border border-[#E5D8C6] px-3 py-1.5 text-xs font-semibold text-[#2A1742]">Public</Link>
                   </div>
                 </div>
               ))}

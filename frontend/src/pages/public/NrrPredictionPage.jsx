@@ -32,25 +32,25 @@ function NrrCurveChart({ series = [], mode = 'CHASE' }) {
     .join(' ');
 
   return (
-    <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
-      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#0F2544]">
+    <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
+      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#2A1742]">
         <span>{mode === 'CHASE' ? 'Chase duration vs Projected NRR' : 'Opponent score vs Projected NRR'}</span>
         <span className="tnum text-[#44474E]">Range: {fmtNrr(minVal)} to {fmtNrr(maxVal)}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label="Projected NRR chart">
-        <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} stroke="#C4C6CF" strokeWidth="1" />
-        <polyline fill="none" stroke="#0F2544" strokeWidth="2.5" points={pts} />
+        <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} stroke="#E5D8C6" strokeWidth="1" />
+        <polyline fill="none" stroke="#2A1742" strokeWidth="2.5" points={pts} />
         {series.map((p, i) => {
           const x = pad + (i / Math.max(1, series.length - 1)) * (W - pad * 2);
           const y = H - pad - ((p.projectedNrr - minVal) / span) * (H - pad * 2);
-          return <circle key={i} cx={x} cy={y} r="3.5" fill={p.qualifies ? '#076C50' : '#BE123C'} />;
+          return <circle key={i} cx={x} cy={y} r="3.5" fill={p.qualifies ? '#006C4A' : '#B02D21'} />;
         })}
       </svg>
       <div className="mt-1 flex justify-between text-[11px] text-[#44474E]">
         <span>{mode === 'CHASE' ? `${series[0].overs} ov` : `${series[0].opponentScore} runs`}</span>
         <span className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#076C50]" /> Qualifies</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#BE123C]" /> Below goal</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#006C4A]" /> Qualifies</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#B02D21]" /> Below goal</span>
         </span>
         <span>{mode === 'CHASE' ? `${series[series.length - 1].overs} ov` : `${series[series.length - 1].opponentScore} runs`}</span>
       </div>
@@ -203,14 +203,14 @@ export function NrrPredictionPage() {
   return (
     <PublicLayout>
       <div className="space-y-6">
-        <Link to={`/tournaments/${slug}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2544] hover:underline">
+        <Link to={`/tournaments/${slug}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2A1742] hover:underline">
           <ArrowLeft className="h-4 w-4" />
           Back to {tournamentData.tournamentName}
         </Link>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl text-[#0F2544]">NRR Prediction Engine</h1>
+            <h1 className="text-3xl text-[#2A1742]">NRR Prediction Engine</h1>
             <p className="text-sm text-[#44474E]">
               Mathematical scenario calculator for {tournamentData.tournamentName}.{' '}
               <strong className="text-[#78350F]">Simulated scenarios — never official standings.</strong>
@@ -227,12 +227,12 @@ export function NrrPredictionPage() {
 
         {/* Live Match Selector */}
         {liveMatches.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#BFDBFE] bg-[#DBEAFE] px-4 py-3 text-sm text-[#1E3A8A]">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#BFDBFE] bg-[#E0F2FE] px-4 py-3 text-sm text-[#0C4A6E]">
             <span className="font-semibold">Auto-load live match scenario:</span>
             <select
               value={selectedMatchId}
               onChange={(e) => setSelectedMatchId(e.target.value)}
-              className="rounded-lg border border-[#93C5FD] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2544]"
+              className="rounded-lg border border-[#93C5FD] bg-white px-3 py-1.5 text-xs font-semibold text-[#2A1742]"
             >
               <option value="">Choose live match...</option>
               {liveMatches.map((m) => (
@@ -243,41 +243,41 @@ export function NrrPredictionPage() {
         )}
 
         {/* Mode Tabs */}
-        <div className="flex gap-2 border-b border-[#C4C6CF] pb-2">
+        <div className="flex gap-2 border-b border-[#E5D8C6] pb-2">
           <button
             type="button"
             onClick={() => { setTab('chase'); setPrediction(null); }}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer ${tab === 'chase' ? 'bg-[#0F2544] text-white' : 'text-[#44474E] hover:bg-[#EFEDF0]'}`}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer ${tab === 'chase' ? 'bg-[#2A1742] text-white' : 'text-[#44474E] hover:bg-[#FAECDB]'}`}
           >
             Chasing a target
           </button>
           <button
             type="button"
             onClick={() => { setTab('batting-first'); setPrediction(null); }}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer ${tab === 'batting-first' ? 'bg-[#0F2544] text-white' : 'text-[#44474E] hover:bg-[#EFEDF0]'}`}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer ${tab === 'batting-first' ? 'bg-[#2A1742] text-white' : 'text-[#44474E] hover:bg-[#FAECDB]'}`}
           >
             Batting first
           </button>
         </div>
 
-        <form onSubmit={runPrediction} className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+        <form onSubmit={runPrediction} className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-semibold">Team *</label>
-              <select required value={teamId} onChange={(e) => setTeamId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+              <select required value={teamId} onChange={(e) => setTeamId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 {teams.map((t) => <option key={t.teamId} value={t.teamId}>{t.teamName} (#{t.position}, {t.points} pts)</option>)}
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">Opponent (optional)</label>
-              <select value={opponentTeamId} onChange={(e) => setOpponentTeamId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+              <select value={opponentTeamId} onChange={(e) => setOpponentTeamId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 <option value="">Any / not specified</option>
                 {teams.filter((t) => String(t.teamId) !== String(teamId)).map((t) => <option key={t.teamId} value={t.teamId}>{t.teamName}</option>)}
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">Prediction goal</label>
-              <select value={goalType} onChange={(e) => setGoalType(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+              <select value={goalType} onChange={(e) => setGoalType(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                 <option value="IMPROVE_NRR">Improve NRR</option>
                 <option value="OVERTAKE_NEXT">Overtake next team</option>
                 <option value="REACH_POSITION">Reach target position</option>
@@ -287,7 +287,7 @@ export function NrrPredictionPage() {
             {goalType === 'REACH_POSITION' && (
               <div>
                 <label className="mb-1 block text-xs font-semibold">Target position</label>
-                <select value={targetPosition} onChange={(e) => setTargetPosition(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                <select value={targetPosition} onChange={(e) => setTargetPosition(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                   <option value={1}>#1 (First place)</option>
                   <option value={2}>Top 2</option>
                   <option value={3}>Top 3</option>
@@ -298,7 +298,7 @@ export function NrrPredictionPage() {
             {goalType === 'OVERTAKE_TEAM' && (
               <div>
                 <label className="mb-1 block text-xs font-semibold">Team to overtake</label>
-                <select value={targetTeamId} onChange={(e) => setTargetTeamId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                <select value={targetTeamId} onChange={(e) => setTargetTeamId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                   <option value="">Select team...</option>
                   {teams.filter((t) => String(t.teamId) !== String(teamId)).map((t) => <option key={t.teamId} value={t.teamId}>{t.teamName} (#{t.position})</option>)}
                 </select>
@@ -310,19 +310,19 @@ export function NrrPredictionPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Target runs *</label>
-                <input type="number" min={1} required value={targetRuns} onChange={(e) => setTargetRuns(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={1} required value={targetRuns} onChange={(e) => setTargetRuns(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Overs quota</label>
-                <input type="number" min={1} max={100} required value={oversQuota} onChange={(e) => setOversQuota(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={1} max={100} required value={oversQuota} onChange={(e) => setOversQuota(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Current runs</label>
-                <input type="number" min={0} value={currentRuns} onChange={(e) => setCurrentRuns(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={currentRuns} onChange={(e) => setCurrentRuns(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Current legal balls</label>
-                <input type="number" min={0} value={currentLegalBalls} onChange={(e) => setCurrentLegalBalls(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={currentLegalBalls} onChange={(e) => setCurrentLegalBalls(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <label className="col-span-2 flex items-center gap-2 text-xs text-[#44474E]">
                 <input type="checkbox" checked={oppAllOut} onChange={(e) => setOppAllOut(e.target.checked)} />
@@ -333,11 +333,11 @@ export function NrrPredictionPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Overs quota</label>
-                <input type="number" min={1} max={100} required value={oversQuota} onChange={(e) => setOversQuota(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={1} max={100} required value={oversQuota} onChange={(e) => setOversQuota(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">1st innings score *</label>
-                <input type="number" min={1} required value={firstInningsScore} onChange={(e) => setFirstInningsScore(Number(e.target.value))} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={1} required value={firstInningsScore} onChange={(e) => setFirstInningsScore(Number(e.target.value))} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div className="flex flex-col justify-center gap-1 text-xs text-[#44474E]">
                 <label className="flex items-center gap-2">
@@ -359,7 +359,7 @@ export function NrrPredictionPage() {
 
         {prediction && (
           <div className="space-y-5">
-            <div className={`flex items-start gap-3 rounded-xl border p-4 ${prediction.achievable ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#064E3B]' : 'border-[#FECDD3] bg-[#FFE4E6] text-[#881337]'}`}>
+            <div className={`flex items-start gap-3 rounded-xl border p-4 ${prediction.achievable ? 'border-[#A7F3D0] bg-[#D1FAE5] text-[#064E3B]' : 'border-[#FECDD3] bg-[#FFDAD5] text-[#410000]'}`}>
               {prediction.achievable ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0" />}
               <div className="text-sm">
                 <strong className="block">{prediction.achievable ? 'Goal is mathematically achievable' : 'Goal cannot be achieved under this scenario'}</strong>
@@ -369,35 +369,35 @@ export function NrrPredictionPage() {
 
             {prediction.bestSimulation && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="text-xs font-semibold text-[#44474E]">
                     {prediction.mode === 'CHASE' ? 'Runs needed / RRR' : '1st innings total'}
                   </div>
-                  <div className="tnum mt-1 text-xl font-bold text-[#0F2544]">
+                  <div className="tnum mt-1 text-xl font-bold text-[#2A1742]">
                     {prediction.mode === 'CHASE'
                       ? `${prediction.inputs.runsNeeded} (${prediction.inputs.requiredRunRate.toFixed(2)})`
                       : prediction.inputs.firstInningsScore}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="text-xs font-semibold text-[#44474E]">
                     {prediction.mode === 'CHASE' ? 'Max qualifying chase' : 'Max opponent score'}
                   </div>
-                  <div className="tnum mt-1 text-xl font-bold text-[#076C50]">
+                  <div className="tnum mt-1 text-xl font-bold text-[#006C4A]">
                     {prediction.mode === 'CHASE'
                       ? prediction.latestQualifyingChase ? `${prediction.latestQualifyingChase.overs} ov` : 'None'
                       : prediction.maxOpponentScoreQualifying ? `≤ ${prediction.maxOpponentScoreQualifying.opponentScore}` : 'None'}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="text-xs font-semibold text-[#44474E]">Projected NRR</div>
-                  <div className="tnum mt-1 text-xl font-bold text-[#0F2544]">
+                  <div className="tnum mt-1 text-xl font-bold text-[#2A1742]">
                     {fmtNrr(prediction.bestSimulation.teamSummary.projectedNrr)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="text-xs font-semibold text-[#44474E]">Projected Position</div>
-                  <div className="tnum mt-1 text-xl font-bold text-[#0F2544]">
+                  <div className="tnum mt-1 text-xl font-bold text-[#2A1742]">
                     #{prediction.bestSimulation.teamSummary.currentPosition} → #{prediction.bestSimulation.teamSummary.projectedPosition}
                   </div>
                 </div>
@@ -407,9 +407,9 @@ export function NrrPredictionPage() {
             <NrrCurveChart series={prediction.chartSeries} mode={prediction.mode} />
 
             {prediction.scenarios?.length > 0 && (
-              <div className="overflow-x-auto rounded-xl border border-[#C4C6CF] bg-white">
+              <div className="overflow-x-auto rounded-xl border border-[#E5D8C6] bg-white">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-xs font-semibold text-[#44474E]">
+                  <thead className="border-b border-[#EDE2D3] bg-[#FFF2E1] text-xs font-semibold text-[#44474E]">
                     <tr>
                       <th className="px-4 py-2.5">Scenario</th>
                       <th className="px-4 py-2.5 text-right">{prediction.mode === 'CHASE' ? 'Chase duration' : 'Opp score (margin)'}</th>
@@ -417,10 +417,10 @@ export function NrrPredictionPage() {
                       <th className="px-4 py-2.5 text-right">Projected position</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E3E2E5] tnum">
+                  <tbody className="divide-y divide-[#EDE2D3] tnum">
                     {prediction.scenarios.map((s, idx) => (
                       <tr key={idx}>
-                        <td className="px-4 py-2.5 font-semibold text-[#0F2544]">{s.label}</td>
+                        <td className="px-4 py-2.5 font-semibold text-[#2A1742]">{s.label}</td>
                         <td className="px-4 py-2.5 text-right">
                           {prediction.mode === 'CHASE'
                             ? `${s.overs} ov (${s.ballsFaced}b)`
@@ -445,17 +445,17 @@ export function NrrPredictionPage() {
             )}
 
             {/* Explainability */}
-            <div className="rounded-xl border border-[#C4C6CF] bg-[#F5F3F6]">
+            <div className="rounded-xl border border-[#E5D8C6] bg-[#FFF2E1]">
               <button
                 type="button"
                 onClick={() => setShowExplain((o) => !o)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#0F2544] cursor-pointer"
+                className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#2A1742] cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5"><Info className="h-4 w-4" /> How was this calculated?</span>
                 {showExplain ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
               {showExplain && (
-                <div className="border-t border-[#E3E2E5] px-4 py-3 text-xs text-[#44474E] space-y-1.5">
+                <div className="border-t border-[#EDE2D3] px-4 py-3 text-xs text-[#44474E] space-y-1.5">
                   <p><strong>Formula:</strong> NRR = (Aggregate Runs Scored ÷ Aggregate Overs Faced) − (Aggregate Runs Conceded ÷ Aggregate Overs Bowled).</p>
                   <p><strong>Legal balls search:</strong> Searches every integer legal ball outcome (never decimal overs) and rebuilds the complete points table for both teams.</p>
                   <p><strong>Tie-break rules applied:</strong> {prediction.tieBreakRules?.join(' → ')} using full-precision NRR.</p>

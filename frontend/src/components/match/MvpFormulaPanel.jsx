@@ -5,11 +5,11 @@ export function MvpFormulaPanel({ formulaVersion = '1.0', benchmarks = null }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="rounded-lg border border-[#C4C6CF] bg-[#F5F3F6]">
+    <div className="rounded-lg border border-[#E5D8C6] bg-[#FFF2E1]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold text-[#0F2544] cursor-pointer"
+        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold text-[#2A1742] cursor-pointer"
         aria-expanded={open}
       >
         <span className="inline-flex items-center gap-1.5">
@@ -19,10 +19,10 @@ export function MvpFormulaPanel({ formulaVersion = '1.0', benchmarks = null }) {
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
       </button>
       {open && (
-        <div className="border-t border-[#E3E2E5] px-4 py-3 text-xs text-[#44474E] space-y-2">
+        <div className="border-t border-[#EDE2D3] px-4 py-3 text-xs text-[#44474E] space-y-2">
           <p>
             Configurable platform formula (not an official ICC or CricHeroes algorithm). Every base contribution is multiplied by a deterministic pressure factor{' '}
-            <code className="font-[Red_Hat_Mono] text-[#0F2544]">(1 + 0.5 × P)</code> where <code className="font-[Red_Hat_Mono]">P ∈ [0, 1]</code>.
+            <code className="font-[Red_Hat_Mono] text-[#2A1742]">(1 + 0.5 × P)</code> where <code className="font-[Red_Hat_Mono]">P ∈ [0, 1]</code>.
           </p>
           <ul className="list-disc pl-4 space-y-1">
             <li><strong>Batting:</strong> Runs/10 + 0.25×(4s) + 0.5×(6s) + Strike-Rate bonus (0 to +3 vs par SR).</li>
@@ -31,7 +31,7 @@ export function MvpFormulaPanel({ formulaVersion = '1.0', benchmarks = null }) {
             <li><strong>Selection rule:</strong> On completion, if a winning-team player is in the top three, the highest-ranked winning-team player is automatically declared Man of the Match; otherwise the overall highest-ranked player wins.</li>
           </ul>
           {benchmarks && (
-            <p className="tnum text-[#1B1B1E] font-medium pt-1">
+            <p className="tnum text-[#211B10] font-medium pt-1">
               Active {benchmarks.format} benchmarks — Par SR: {benchmarks.parStrikeRateFirstInnings} (1st) / {benchmarks.parStrikeRateSecondInnings} (2nd) · Par Econ: {benchmarks.parEconomyRate}
             </p>
           )}

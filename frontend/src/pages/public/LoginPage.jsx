@@ -41,14 +41,14 @@ export function LoginPage() {
 
   return (
     <PublicLayout>
-      <div className="mx-auto max-w-md rounded-2xl border border-[#C4C6CF] bg-white p-6 sm:p-8">
-        <h1 className="text-2xl text-[#0F2544]">Log in to Boundary</h1>
+      <div className="mx-auto max-w-md rounded-2xl border border-[#E5D8C6] bg-white p-6 sm:p-8">
+        <h1 className="text-2xl text-[#2A1742]">Log in to Boundary</h1>
         <p className="mt-1 text-sm text-[#44474E]">One common sign-in for users, players, scorers, and administrators.</p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <ErrorBanner message={error} />
           <div>
-            <label htmlFor="login-identifier" className="mb-1 block text-sm font-semibold text-[#1B1B1E]">
+            <label htmlFor="login-identifier" className="mb-1 block text-sm font-semibold text-[#211B10]">
               Email or username
             </label>
             <input
@@ -58,11 +58,11 @@ export function LoginPage() {
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full rounded-lg border border-[#C4C6CF] px-3.5 py-2.5 text-sm"
+              className="w-full rounded-lg border border-[#E5D8C6] px-3.5 py-2.5 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="login-password" className="mb-1 block text-sm font-semibold text-[#1B1B1E]">
+            <label htmlFor="login-password" className="mb-1 block text-sm font-semibold text-[#211B10]">
               Password
             </label>
             <input
@@ -72,7 +72,7 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-[#C4C6CF] px-3.5 py-2.5 text-sm"
+              className="w-full rounded-lg border border-[#E5D8C6] px-3.5 py-2.5 text-sm"
             />
           </div>
           <Button type="submit" loading={submitting} className="w-full" size="lg">
@@ -82,7 +82,7 @@ export function LoginPage() {
 
         <p className="mt-5 text-center text-sm text-[#44474E]">
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-[#0F2544] hover:underline">
+          <Link to="/register" className="font-semibold text-[#2A1742] hover:underline">
             Register
           </Link>
         </p>

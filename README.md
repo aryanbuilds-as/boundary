@@ -1,6 +1,6 @@
 # Boundary — Cricket Tournament & Live Scoring Platform
 
-A full-stack, monolithic MERN + Socket.IO + PWA cricket tournament management and live-scoring platform built using the **Boundary** design system created in Google Stitch.
+A full-stack MERN + Socket.IO + PWA cricket tournament management and live-scoring platform.
 
 ## Key Features
 
@@ -50,5 +50,5 @@ npm run build
 - [MVP Calculation v1.0](docs/MVP_CALCULATION.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Testing Guide](docs/TESTING.md)
-- [Stitch Design System](docs/STITCH_DESIGN.md)
+- [Design System](docs/STITCH_DESIGN.md)
 - [Implementation Status](docs/IMPLEMENTATION_STATUS.md)

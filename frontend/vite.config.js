@@ -13,9 +13,9 @@ export default defineConfig({
       manifest: {
         name: 'Boundary Cricket Platform',
         short_name: 'Boundary',
-        description: 'Live cricket scoring, tournament management, and statistical MVP platform.',
-        theme_color: '#0F2544',
-        background_color: '#FBF9FC',
+        description: 'Live cricket scoring, tournament management, and match stats.',
+        theme_color: '#230E36',
+        background_color: '#FFF8F3',
         display: 'standalone',
         icons: [
           {

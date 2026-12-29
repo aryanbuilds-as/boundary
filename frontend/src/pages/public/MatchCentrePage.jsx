@@ -169,9 +169,9 @@ export function MatchCentrePage() {
     <PublicLayout>
       <div className="space-y-6">
         {/* Hero Scoreboard */}
-        <section className="rounded-2xl border border-[#C4C6CF] bg-[#0F2544] p-4 text-white sm:p-7">
+        <section className="rounded-3xl bg-gradient-to-br from-[#230E36] via-[#6B1253] to-[#C92347] p-5 text-white shadow-[0_20px_50px_-15px_rgba(35,14,54,0.45)] sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#D6E3FF]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#FDE68A]">
               {match.tournamentId?.slug ? (
                 <Link to={`/tournaments/${match.tournamentId.slug}`} className="font-semibold hover:underline">
                   {match.tournamentId.name}
@@ -185,7 +185,7 @@ export function MatchCentrePage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {permissions?.canScore && match.status !== 'COMPLETED' && (
-                <Link to={`/scorer/matches/${match._id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#076C50] px-3 py-1.5 text-xs font-semibold text-white">
+                <Link to={`/scorer/matches/${match._id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#006C4A] px-3 py-1.5 text-xs font-semibold text-white">
                   <ClipboardList className="h-3.5 w-3.5" />
                   Open Scorer
                 </Link>
@@ -211,7 +211,7 @@ export function MatchCentrePage() {
               </div>
               <div className="text-right shrink-0">
                 <div className="tnum text-2xl font-bold sm:text-4xl">{scoreA.runs}/{scoreA.wickets}</div>
-                <div className="tnum text-xs text-[#D6E3FF]">{scoreA.overs} ov</div>
+                <div className="tnum text-xs text-[#FDE68A]">{scoreA.overs} ov</div>
               </div>
             </div>
             <div className="flex items-center justify-between gap-2.5">
@@ -221,12 +221,12 @@ export function MatchCentrePage() {
               </div>
               <div className="text-right shrink-0">
                 <div className="tnum text-2xl font-bold sm:text-4xl">{scoreB.runs}/{scoreB.wickets}</div>
-                <div className="tnum text-xs text-[#D6E3FF]">{scoreB.overs} ov</div>
+                <div className="tnum text-xs text-[#FDE68A]">{scoreB.overs} ov</div>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs text-[#D6E3FF]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs text-[#FDE68A]">
             <div>
               {match.result?.summary ? (
                 <span className="font-semibold text-[#9CF1CD]">{match.result.summary}</span>
@@ -253,7 +253,7 @@ export function MatchCentrePage() {
         )}
 
         {/* Tabs */}
-        <div className="no-scrollbar scroll-x-touch flex gap-1.5 border-b border-[#C4C6CF] pb-2" role="tablist">
+        <div className="no-scrollbar scroll-x-touch flex gap-1.5 border-b border-[#E5D8C6] pb-2" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -261,7 +261,7 @@ export function MatchCentrePage() {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#0F2544] text-white' : 'text-[#44474E] hover:bg-[#EFEDF0]'}`}
+              className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#2A1742] text-white' : 'text-[#44474E] hover:bg-[#FAECDB]'}`}
             >
               {t.label}
             </button>
@@ -273,19 +273,19 @@ export function MatchCentrePage() {
             <div className="space-y-4 lg:col-span-2">
               {activeInn ? (
                 <>
-                  <div className="rounded-xl border border-[#C4C6CF] bg-white p-3.5 sm:p-4 space-y-3">
+                  <div className="rounded-xl border border-[#E5D8C6] bg-white p-3.5 sm:p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-base font-semibold text-[#0F2544]">Current batters &amp; bowler</h2>
+                      <h2 className="text-base font-semibold text-[#2A1742]">Current batters &amp; bowler</h2>
                       {socketDisconnected && <StatusBadge status="OFFLINE" label="Reconnecting" />}
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                       {currentBatting.map((b) => (
-                        <div key={b.playerId} className="rounded-lg bg-[#F5F3F6] px-3.5 py-2.5 text-sm space-y-1">
+                        <div key={b.playerId} className="rounded-lg bg-[#FFF2E1] px-3.5 py-2.5 text-sm space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-semibold text-[#0F2544]">
+                            <span className="truncate font-semibold text-[#2A1742]">
                               {b.name}{String(b.playerId) === String(activeInn.strikerId) ? ' *' : ''}
                             </span>
-                            <span className="tnum shrink-0 font-bold text-[#0F2544]">
+                            <span className="tnum shrink-0 font-bold text-[#2A1742]">
                               {b.runs} <span className="text-xs font-normal text-[#44474E]">({b.balls})</span>
                             </span>
                           </div>
@@ -297,8 +297,8 @@ export function MatchCentrePage() {
                       ))}
                     </div>
                     {currentBowler && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E3E2E5] px-3.5 py-2.5 text-sm">
-                        <span className="font-semibold text-[#0F2544]">Bowler: {currentBowler.name}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EDE2D3] px-3.5 py-2.5 text-sm">
+                        <span className="font-semibold text-[#2A1742]">Bowler: {currentBowler.name}</span>
                         <span className="tnum font-semibold text-[#44474E]">
                           {currentBowler.overs}-{currentBowler.maidens}-{currentBowler.runsConceded}-{currentBowler.wickets}
                           <span className="ml-2 text-xs font-normal">Econ {Number(currentBowler.economy || 0).toFixed(2)}</span>
@@ -306,8 +306,8 @@ export function MatchCentrePage() {
                       </div>
                     )}
                   </div>
-                  <div className="rounded-xl border border-[#C4C6CF] bg-white p-4 space-y-2.5">
-                    <h2 className="text-base font-semibold text-[#0F2544]">Recent deliveries</h2>
+                  <div className="rounded-xl border border-[#E5D8C6] bg-white p-4 space-y-2.5">
+                    <h2 className="text-base font-semibold text-[#2A1742]">Recent deliveries</h2>
                     <DeliveryStrip deliveries={activeInn.scorecard?.recentDeliveries || []} />
                   </div>
                   <ScorecardTable innings={activeInn} teamName={teamNameById(activeInn.battingTeamId)} />
@@ -316,8 +316,8 @@ export function MatchCentrePage() {
                 <EmptyState title="Match has not started yet" description="Live batters, bowler, and recent deliveries will appear once the first innings begins." />
               )}
             </div>
-            <div className="rounded-xl border border-[#C4C6CF] bg-white p-4 space-y-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-[#0F2544]">
+            <div className="rounded-xl border border-[#E5D8C6] bg-white p-4 space-y-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[#2A1742]">
                 <MessageSquare className="h-4 w-4" /> Latest commentary
               </h2>
               {commentary.length === 0 ? (
@@ -325,9 +325,9 @@ export function MatchCentrePage() {
               ) : (
                 <div className="space-y-2.5">
                   {commentary.slice(0, 6).map((c) => (
-                    <div key={c._id} className="border-b border-[#E3E2E5] pb-2 text-sm last:border-0">
-                      <span className="mr-2 font-[Red_Hat_Mono] text-xs font-semibold text-[#0F2544]">{c.overLabel}</span>
-                      <span className={c.tag === 'WICKET' ? 'font-semibold text-[#BE123C]' : 'text-[#1B1B1E]'}>{c.text}</span>
+                    <div key={c._id} className="border-b border-[#EDE2D3] pb-2 text-sm last:border-0">
+                      <span className="mr-2 font-[Red_Hat_Mono] text-xs font-semibold text-[#2A1742]">{c.overLabel}</span>
+                      <span className={c.tag === 'WICKET' ? 'font-semibold text-[#B02D21]' : 'text-[#211B10]'}>{c.text}</span>
                     </div>
                   ))}
                 </div>
@@ -348,14 +348,14 @@ export function MatchCentrePage() {
 
         {tab === 'commentary' && (
           commentary.length === 0 ? <EmptyState title="No commentary recorded yet" /> : (
-            <div className="divide-y divide-[#E3E2E5] rounded-xl border border-[#C4C6CF] bg-white">
+            <div className="divide-y divide-[#EDE2D3] rounded-xl border border-[#E5D8C6] bg-white">
               {commentary.map((c) => (
-                <div key={c._id} className={`flex items-start gap-3 px-4 py-3 text-sm ${c.tag === 'WICKET' ? 'bg-[#FFE4E6]/40' : ''}`}>
-                  <span className="w-12 shrink-0 rounded bg-[#EFEDF0] px-2 py-0.5 text-center font-[Red_Hat_Mono] text-xs font-semibold text-[#0F2544]">
+                <div key={c._id} className={`flex items-start gap-3 px-4 py-3 text-sm ${c.tag === 'WICKET' ? 'bg-[#FFDAD5]/40' : ''}`}>
+                  <span className="w-12 shrink-0 rounded bg-[#FAECDB] px-2 py-0.5 text-center font-[Red_Hat_Mono] text-xs font-semibold text-[#2A1742]">
                     {c.overLabel || '-'}
                   </span>
                   <div className="flex-1">
-                    <span className={c.tag === 'WICKET' ? 'font-semibold text-[#881337]' : 'text-[#1B1B1E]'}>{c.text}</span>
+                    <span className={c.tag === 'WICKET' ? 'font-semibold text-[#410000]' : 'text-[#211B10]'}>{c.text}</span>
                   </div>
                 </div>
               ))}
@@ -366,16 +366,16 @@ export function MatchCentrePage() {
         {tab === 'stats' && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {innings.map((inn) => (
-              <div key={inn._id} className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-3">
-                <h3 className="text-lg text-[#0F2544]">{teamNameById(inn.battingTeamId)} — Partnerships</h3>
+              <div key={inn._id} className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-3">
+                <h3 className="text-lg text-[#2A1742]">{teamNameById(inn.battingTeamId)} — Partnerships</h3>
                 {(inn.scorecard?.partnerships || []).length === 0 ? (
                   <p className="text-sm text-[#44474E]">No partnership data recorded.</p>
                 ) : (
                   <div className="space-y-2">
                     {inn.scorecard.partnerships.map((p, idx) => (
-                      <div key={idx} className="flex items-center justify-between rounded-lg bg-[#F5F3F6] px-3 py-2 text-sm">
+                      <div key={idx} className="flex items-center justify-between rounded-lg bg-[#FFF2E1] px-3 py-2 text-sm">
                         <span>{p.batterAName} &amp; {p.batterBName}</span>
-                        <span className="tnum font-bold text-[#0F2544]">{p.runs} ({p.balls}b)</span>
+                        <span className="tnum font-bold text-[#2A1742]">{p.runs} ({p.balls}b)</span>
                       </div>
                     ))}
                   </div>
@@ -391,20 +391,20 @@ export function MatchCentrePage() {
               { title: teamA.name, list: match.playingXiTeamA || [] },
               { title: teamB.name, list: match.playingXiTeamB || [] },
             ].map((side) => (
-              <div key={side.title} className="rounded-xl border border-[#C4C6CF] bg-white p-5">
-                <h3 className="mb-3 text-lg text-[#0F2544]">{side.title}</h3>
+              <div key={side.title} className="rounded-xl border border-[#E5D8C6] bg-white p-5">
+                <h3 className="mb-3 text-lg text-[#2A1742]">{side.title}</h3>
                 {side.list.length === 0 ? <p className="text-sm text-[#44474E]">Playing XI not announced yet.</p> : (
-                  <ul className="divide-y divide-[#E3E2E5] text-sm">
+                  <ul className="divide-y divide-[#EDE2D3] text-sm">
                     {side.list.map((entry) => {
                       const p = players?.[String(entry.playerId)];
                       return (
                         <li key={String(entry.playerId)} className="flex items-center justify-between py-2">
-                          <Link to={`/players/${entry.playerId}`} className="font-semibold text-[#0F2544] hover:underline">
+                          <Link to={`/players/${entry.playerId}`} className="font-semibold text-[#2A1742] hover:underline">
                             {p?.fullName || 'Player'}
                           </Link>
                           <div className="flex gap-1.5 text-xs">
-                            {entry.isCaptain && <span className="rounded bg-[#0F2544] px-2 py-0.5 font-semibold text-white">C</span>}
-                            {entry.isWicketkeeper && <span className="rounded bg-[#076C50] px-2 py-0.5 font-semibold text-white">WK</span>}
+                            {entry.isCaptain && <span className="rounded bg-[#2A1742] px-2 py-0.5 font-semibold text-white">C</span>}
+                            {entry.isWicketkeeper && <span className="rounded bg-[#006C4A] px-2 py-0.5 font-semibold text-white">WK</span>}
                           </div>
                         </li>
                       );

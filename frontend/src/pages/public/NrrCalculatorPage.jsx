@@ -124,7 +124,7 @@ export function NrrCalculatorPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl text-[#0F2544]">Net Run Rate Calculator</h1>
+            <h1 className="text-3xl text-[#2A1742]">Net Run Rate Calculator</h1>
             <p className="text-sm text-[#44474E]">
               Simulation tool only — never changes official tournament standings or match scorecards.
             </p>
@@ -138,7 +138,7 @@ export function NrrCalculatorPage() {
                   setMode(m);
                   setResult(null);
                 }}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold capitalize cursor-pointer ${mode === m ? 'bg-[#0F2544] text-white' : 'border border-[#C4C6CF] bg-white text-[#44474E]'}`}
+                className={`rounded-lg px-3.5 py-2 text-sm font-semibold capitalize cursor-pointer ${mode === m ? 'bg-[#2A1742] text-white' : 'border border-[#E5D8C6] bg-white text-[#44474E]'}`}
               >
                 {m === 'tournament' ? 'Tournament mode' : 'Manual scenario'}
               </button>
@@ -148,27 +148,27 @@ export function NrrCalculatorPage() {
 
         <ErrorBanner message={error} />
 
-        <form onSubmit={onCalculate} className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-5">
+        <form onSubmit={onCalculate} className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-5">
           {mode === 'tournament' ? (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Tournament</label>
-                  <select value={selectedTournament} onChange={(e) => { setSelectedTournament(e.target.value); setSelectedTeamId(''); setOpponentTeamId(''); }} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                  <select value={selectedTournament} onChange={(e) => { setSelectedTournament(e.target.value); setSelectedTeamId(''); setOpponentTeamId(''); }} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                     <option value="">Select tournament...</option>
                     {tournaments.map((t) => <option key={t._id} value={t.slug}>{t.name}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Team</label>
-                  <select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                  <select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                     <option value="">Select team...</option>
                     {teams.map((t) => <option key={t.teamId} value={t.teamId}>{t.teamName} (#{t.position}, {t.points} pts)</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Opponent (optional)</label>
-                  <select value={opponentTeamId} onChange={(e) => setOpponentTeamId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                  <select value={opponentTeamId} onChange={(e) => setOpponentTeamId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                     <option value="">No specific opponent</option>
                     {teams.filter((t) => String(t.teamId) !== String(selectedTeamId)).map((t) => <option key={t.teamId} value={t.teamId}>{t.teamName}</option>)}
                   </select>
@@ -176,10 +176,10 @@ export function NrrCalculatorPage() {
               </div>
 
               {currentTeamRow && (
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-[#F5F3F6] p-3.5 text-xs sm:grid-cols-5 tnum">
-                  <div><span className="text-[#44474E]">Current Pos:</span> <strong className="text-[#0F2544]">#{currentTeamRow.position}</strong></div>
-                  <div><span className="text-[#44474E]">Points:</span> <strong className="text-[#0F2544]">{currentTeamRow.points}</strong></div>
-                  <div><span className="text-[#44474E]">NRR:</span> <strong className="text-[#0F2544]">{fmtNrr(currentTeamRow.nrr)}</strong></div>
+                <div className="grid grid-cols-2 gap-3 rounded-lg bg-[#FFF2E1] p-3.5 text-xs sm:grid-cols-5 tnum">
+                  <div><span className="text-[#44474E]">Current Pos:</span> <strong className="text-[#2A1742]">#{currentTeamRow.position}</strong></div>
+                  <div><span className="text-[#44474E]">Points:</span> <strong className="text-[#2A1742]">{currentTeamRow.points}</strong></div>
+                  <div><span className="text-[#44474E]">NRR:</span> <strong className="text-[#2A1742]">{fmtNrr(currentTeamRow.nrr)}</strong></div>
                   <div><span className="text-[#44474E]">For:</span> <strong>{currentTeamRow.runsScored}/{currentTeamRow.oversFacedForNrr}</strong></div>
                   <div><span className="text-[#44474E]">Against:</span> <strong>{currentTeamRow.runsConceded}/{currentTeamRow.oversBowledForNrr}</strong></div>
                 </div>
@@ -189,38 +189,38 @@ export function NrrCalculatorPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Existing Runs For</label>
-                <input type="number" min={0} value={form.existingRunsScored} onChange={(e) => setForm({ ...form, existingRunsScored: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={form.existingRunsScored} onChange={(e) => setForm({ ...form, existingRunsScored: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Existing Balls Faced ({ballsToOv(form.existingBallsFaced)} ov)</label>
-                <input type="number" min={0} value={form.existingBallsFaced} onChange={(e) => setForm({ ...form, existingBallsFaced: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={form.existingBallsFaced} onChange={(e) => setForm({ ...form, existingBallsFaced: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Existing Runs Against</label>
-                <input type="number" min={0} value={form.existingRunsConceded} onChange={(e) => setForm({ ...form, existingRunsConceded: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={form.existingRunsConceded} onChange={(e) => setForm({ ...form, existingRunsConceded: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Existing Balls Bowled ({ballsToOv(form.existingBallsBowled)} ov)</label>
-                <input type="number" min={0} value={form.existingBallsBowled} onChange={(e) => setForm({ ...form, existingBallsBowled: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+                <input type="number" min={0} value={form.existingBallsBowled} onChange={(e) => setForm({ ...form, existingBallsBowled: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 border-t border-[#E3E2E5] pt-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 border-t border-[#EDE2D3] pt-4 md:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold">Innings Quota (overs)</label>
-              <input type="number" min={1} max={100} value={form.quotaOvers} onChange={(e) => setForm({ ...form, quotaOvers: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm tnum" />
+              <input type="number" min={1} max={100} value={form.quotaOvers} onChange={(e) => setForm({ ...form, quotaOvers: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm tnum" />
             </div>
-            <div className="rounded-lg bg-[#F5F3F6] p-3 space-y-2">
-              <div className="text-xs font-semibold text-[#0F2544]">Team Hypothetical Innings</div>
+            <div className="rounded-lg bg-[#FFF2E1] p-3 space-y-2">
+              <div className="text-xs font-semibold text-[#2A1742]">Team Hypothetical Innings</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] text-[#44474E]">Runs</label>
-                  <input type="number" min={0} value={form.teamRunsScored} onChange={(e) => setForm({ ...form, teamRunsScored: Number(e.target.value) })} className="w-full rounded border border-[#C4C6CF] bg-white px-2 py-1.5 text-sm tnum" />
+                  <input type="number" min={0} value={form.teamRunsScored} onChange={(e) => setForm({ ...form, teamRunsScored: Number(e.target.value) })} className="w-full rounded border border-[#E5D8C6] bg-white px-2 py-1.5 text-sm tnum" />
                 </div>
                 <div>
                   <label className="text-[11px] text-[#44474E]">Legal balls ({ballsToOv(form.teamBallsFaced)} ov)</label>
-                  <input type="number" min={0} value={form.teamBallsFaced} onChange={(e) => setForm({ ...form, teamBallsFaced: Number(e.target.value) })} className="w-full rounded border border-[#C4C6CF] bg-white px-2 py-1.5 text-sm tnum" />
+                  <input type="number" min={0} value={form.teamBallsFaced} onChange={(e) => setForm({ ...form, teamBallsFaced: Number(e.target.value) })} className="w-full rounded border border-[#E5D8C6] bg-white px-2 py-1.5 text-sm tnum" />
                 </div>
               </div>
               <label className="flex items-center gap-1.5 text-xs text-[#44474E]">
@@ -228,16 +228,16 @@ export function NrrCalculatorPage() {
                 Team bowled ALL OUT (uses full quota)
               </label>
             </div>
-            <div className="rounded-lg bg-[#F5F3F6] p-3 space-y-2">
-              <div className="text-xs font-semibold text-[#0F2544]">Opponent Hypothetical Innings</div>
+            <div className="rounded-lg bg-[#FFF2E1] p-3 space-y-2">
+              <div className="text-xs font-semibold text-[#2A1742]">Opponent Hypothetical Innings</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] text-[#44474E]">Runs</label>
-                  <input type="number" min={0} value={form.opponentRunsScored} onChange={(e) => setForm({ ...form, opponentRunsScored: Number(e.target.value) })} className="w-full rounded border border-[#C4C6CF] bg-white px-2 py-1.5 text-sm tnum" />
+                  <input type="number" min={0} value={form.opponentRunsScored} onChange={(e) => setForm({ ...form, opponentRunsScored: Number(e.target.value) })} className="w-full rounded border border-[#E5D8C6] bg-white px-2 py-1.5 text-sm tnum" />
                 </div>
                 <div>
                   <label className="text-[11px] text-[#44474E]">Legal balls ({ballsToOv(form.opponentBallsFaced)} ov)</label>
-                  <input type="number" min={0} value={form.opponentBallsFaced} onChange={(e) => setForm({ ...form, opponentBallsFaced: Number(e.target.value) })} className="w-full rounded border border-[#C4C6CF] bg-white px-2 py-1.5 text-sm tnum" />
+                  <input type="number" min={0} value={form.opponentBallsFaced} onChange={(e) => setForm({ ...form, opponentBallsFaced: Number(e.target.value) })} className="w-full rounded border border-[#E5D8C6] bg-white px-2 py-1.5 text-sm tnum" />
                 </div>
               </div>
               <label className="flex items-center gap-1.5 text-xs text-[#44474E]">
@@ -262,7 +262,7 @@ export function NrrCalculatorPage() {
             {selectedTournament && (
               <Link
                 to={`/tournaments/${selectedTournament}/nrr-prediction${selectedTeamId ? `?team=${selectedTeamId}` : ''}`}
-                className="ml-auto inline-flex items-center rounded-lg bg-[#076C50] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#05523D]"
+                className="ml-auto inline-flex items-center rounded-lg bg-[#006C4A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#05523D]"
               >
                 Open Full Prediction Engine →
               </Link>
@@ -273,23 +273,23 @@ export function NrrCalculatorPage() {
         {result && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+              <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                 <div className="text-xs font-semibold text-[#44474E]">Existing NRR</div>
-                <div className="tnum mt-1 text-2xl font-bold text-[#0F2544]">{fmtNrr(result.calculation.before.nrr)}</div>
+                <div className="tnum mt-1 text-2xl font-bold text-[#2A1742]">{fmtNrr(result.calculation.before.nrr)}</div>
               </div>
               <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] p-4">
                 <div className="text-xs font-semibold text-[#78350F]">Simulated NRR</div>
                 <div className="tnum mt-1 text-2xl font-bold text-[#78350F]">{fmtNrr(result.calculation.after.nrr)}</div>
               </div>
-              <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+              <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                 <div className="text-xs font-semibold text-[#44474E]">NRR Change</div>
-                <div className={`tnum mt-1 text-2xl font-bold ${result.calculation.nrrChange >= 0 ? 'text-[#076C50]' : 'text-[#BE123C]'}`}>
+                <div className={`tnum mt-1 text-2xl font-bold ${result.calculation.nrrChange >= 0 ? 'text-[#006C4A]' : 'text-[#B02D21]'}`}>
                   {fmtNrr(result.calculation.nrrChange)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+              <div className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                 <div className="text-xs font-semibold text-[#44474E]">Position</div>
-                <div className="tnum mt-1 text-2xl font-bold text-[#0F2544]">
+                <div className="tnum mt-1 text-2xl font-bold text-[#2A1742]">
                   {result.simulation
                     ? `#${result.simulation.teamSummary.currentPosition} → #${result.simulation.teamSummary.projectedPosition}`
                     : 'Manual'}
@@ -309,12 +309,12 @@ export function NrrCalculatorPage() {
         )}
 
         {comparisons.length > 0 && (
-          <section className="overflow-x-auto rounded-xl border border-[#C4C6CF] bg-white">
-            <div className="border-b border-[#E3E2E5] bg-[#F5F3F6] px-4 py-2.5 text-sm font-semibold text-[#0F2544]">
+          <section className="overflow-x-auto rounded-xl border border-[#E5D8C6] bg-white">
+            <div className="border-b border-[#EDE2D3] bg-[#FFF2E1] px-4 py-2.5 text-sm font-semibold text-[#2A1742]">
               Saved Scenario Comparison (Simulation)
             </div>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E3E2E5] text-xs font-semibold text-[#44474E]">
+              <thead className="border-b border-[#EDE2D3] text-xs font-semibold text-[#44474E]">
                 <tr>
                   <th className="px-4 py-2.5">Scenario</th>
                   <th className="px-4 py-2.5">Match Score</th>
@@ -323,13 +323,13 @@ export function NrrCalculatorPage() {
                   <th className="px-4 py-2.5 text-right">Projected Pos</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E3E2E5] tnum">
+              <tbody className="divide-y divide-[#EDE2D3] tnum">
                 {comparisons.map((c) => (
                   <tr key={c.id}>
                     <td className="px-4 py-2 font-semibold">{c.label}</td>
                     <td className="px-4 py-2 text-[#44474E]">{c.match}</td>
                     <td className="px-3 py-2 text-right font-bold">{fmtNrr(c.afterNrr)}</td>
-                    <td className={`px-3 py-2 text-right font-semibold ${c.change >= 0 ? 'text-[#076C50]' : 'text-[#BE123C]'}`}>{fmtNrr(c.change)}</td>
+                    <td className={`px-3 py-2 text-right font-semibold ${c.change >= 0 ? 'text-[#006C4A]' : 'text-[#B02D21]'}`}>{fmtNrr(c.change)}</td>
                     <td className="px-4 py-2 text-right font-semibold">{c.pos === '-' ? '-' : `#${c.pos}`}</td>
                   </tr>
                 ))}

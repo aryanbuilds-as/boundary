@@ -8,10 +8,10 @@ export function DeliveryStrip({ deliveries = [] }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" aria-label="Recent deliveries">
       {deliveries.slice(-12).map((d, idx) => {
-        let cls = 'bg-[#EFEDF0] text-[#1B1B1E] border-[#C4C6CF]';
-        if (d.isWicket) cls = 'bg-[#BE123C] text-white border-[#BE123C]';
-        else if (d.isSix) cls = 'bg-[#0F2544] text-white border-[#0F2544]';
-        else if (d.isFour) cls = 'bg-[#076C50] text-white border-[#076C50]';
+        let cls = 'bg-[#FAECDB] text-[#211B10] border-[#E5D8C6]';
+        if (d.isWicket) cls = 'bg-[#B02D21] text-white border-[#B02D21]';
+        else if (d.isSix) cls = 'bg-[#2A1742] text-white border-[#2A1742]';
+        else if (d.isFour) cls = 'bg-[#006C4A] text-white border-[#006C4A]';
         else if (d.isExtra) cls = 'bg-[#FEF3C7] text-[#78350F] border-[#FDE68A]';
 
         return (

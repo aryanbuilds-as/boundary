@@ -42,9 +42,9 @@ export function PlatformAdminPage() {
             { label: 'Live Matches', value: data?.counts?.liveMatches ?? 0 },
             { label: 'Total Matches', value: data?.counts?.totalMatches ?? 0 },
           ].map((c) => (
-            <div key={c.label} className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+            <div key={c.label} className="rounded-xl border border-[#E5D8C6] bg-white p-4">
               <div className="text-xs font-semibold text-[#44474E]">{c.label}</div>
-              <div className="tnum mt-1 text-2xl font-bold text-[#0F2544]">{c.value}</div>
+              <div className="tnum mt-1 text-2xl font-bold text-[#2A1742]">{c.value}</div>
             </div>
           ))}
         </div>

@@ -238,8 +238,8 @@ export function MatchAdminPage() {
       subtitle={`Match administration · ${match.status}`}
       actions={
         <div className="flex gap-2">
-          <Link to={`/scorer/matches/${matchId}`} className="rounded-lg bg-[#076C50] px-3 py-1.5 text-xs font-semibold text-white">Open Scorer</Link>
-          <Link to={`/matches/${matchId}`} className="rounded-lg border border-[#C4C6CF] px-3 py-1.5 text-xs font-semibold text-[#0F2544]">Public View</Link>
+          <Link to={`/scorer/matches/${matchId}`} className="rounded-lg bg-[#006C4A] px-3 py-1.5 text-xs font-semibold text-white">Open Scorer</Link>
+          <Link to={`/matches/${matchId}`} className="rounded-lg border border-[#E5D8C6] px-3 py-1.5 text-xs font-semibold text-[#2A1742]">Public View</Link>
         </div>
       }
     >
@@ -248,11 +248,11 @@ export function MatchAdminPage() {
         {msg && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2.5 text-sm text-[#064E3B]">{msg}</div>}
 
         {/* Man of the Match Admin Management & Override */}
-        <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+        <section className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#0F2544]" />
-              <h2 className="text-xl text-[#0F2544]">Man of the Match Administration</h2>
+              <Award className="h-5 w-5 text-[#2A1742]" />
+              <h2 className="text-xl text-[#2A1742]">Man of the Match Administration</h2>
             </div>
             {match.status === 'COMPLETED' && (
               <Button variant="secondary" onClick={() => setOverrideOpen(true)}>
@@ -267,9 +267,9 @@ export function MatchAdminPage() {
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-[#E3E2E5] bg-[#F5F3F6] p-4">
+              <div className="rounded-xl border border-[#EDE2D3] bg-[#FFF2E1] p-4">
                 <div className="text-xs font-semibold uppercase tracking-wide text-[#44474E]">System-Generated Winner</div>
-                <div className="mt-1 text-lg font-bold text-[#0F2544]">
+                <div className="mt-1 text-lg font-bold text-[#2A1742]">
                   {award.systemGeneratedWinnerId?.fullName || award.systemGeneratedBreakdown?.fullName || 'Unavailable'}
                 </div>
                 <div className="tnum text-xs text-[#44474E]">
@@ -289,21 +289,21 @@ export function MatchAdminPage() {
           )}
 
           {/* Man of the Match Change History */}
-          <div className="border-t border-[#E3E2E5] pt-4 space-y-3">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#0F2544]">
+          <div className="border-t border-[#EDE2D3] pt-4 space-y-3">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#2A1742]">
               <History className="h-4 w-4" /> Man of the Match Change History (Admin only)
             </h3>
             {(!motmHistory?.history || motmHistory.history.length === 0) ? (
-              <p className="rounded-lg bg-[#F5F3F6] p-3 text-sm text-[#44474E]">No overrides recorded — official award matches the System-Generated Winner.</p>
+              <p className="rounded-lg bg-[#FFF2E1] p-3 text-sm text-[#44474E]">No overrides recorded — official award matches the System-Generated Winner.</p>
             ) : (
               <div className="space-y-2">
                 {motmHistory.history.map((h) => (
-                  <div key={h._id} className="rounded-lg border border-[#E3E2E5] bg-[#FBF9FC] p-3 text-xs space-y-1">
+                  <div key={h._id} className="rounded-lg border border-[#EDE2D3] bg-[#FFF8F3] p-3 text-xs space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#0F2544]">{h.action.replace(/_/g, ' ')}</span>
+                      <span className="font-semibold text-[#2A1742]">{h.action.replace(/_/g, ' ')}</span>
                       <span className="font-[Red_Hat_Mono] text-[#44474E]">{formatDateTime(h.createdAt)} · v{h.formulaVersion}</span>
                     </div>
-                    <div className="text-[#1B1B1E]">
+                    <div className="text-[#211B10]">
                       {h.previousOfficialWinnerId?.fullName ? `${h.previousOfficialWinnerId.fullName} → ` : ''}
                       <strong>{h.newOfficialWinnerId?.fullName || 'Unavailable'}</strong>
                       {h.actorUserId?.username ? ` (by @${h.actorUserId.username})` : ''}
@@ -317,10 +317,10 @@ export function MatchAdminPage() {
         </section>
 
         {/* Scorer Assignment */}
-        <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+        <section className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#076C50]" />
-            <h2 className="text-xl text-[#0F2544]">Scorer Assignment</h2>
+            <ShieldCheck className="h-5 w-5 text-[#006C4A]" />
+            <h2 className="text-xl text-[#2A1742]">Scorer Assignment</h2>
           </div>
           {activeScorer ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#A7F3D0] bg-[#D1FAE5]/40 p-4">
@@ -342,13 +342,13 @@ export function MatchAdminPage() {
                 value={userQuery}
                 onChange={(e) => setUserQuery(e.target.value)}
                 placeholder="Search registered users by name or username..."
-                className="w-full rounded-lg border border-[#C4C6CF] py-2 pl-9 pr-3 text-sm"
+                className="w-full rounded-lg border border-[#E5D8C6] py-2 pl-9 pr-3 text-sm"
               />
             </div>
             <Button variant="secondary" onClick={searchUsers}>Search</Button>
           </div>
           {userResults.length > 0 && (
-            <div className="divide-y divide-[#E3E2E5] rounded-lg border border-[#C4C6CF]">
+            <div className="divide-y divide-[#EDE2D3] rounded-lg border border-[#E5D8C6]">
               {userResults.map((u) => (
                 <div key={u._id} className="flex items-center justify-between px-4 py-2.5 text-sm">
                   <span><strong>{u.name}</strong> <span className="text-[#44474E]">@{u.username}</span></span>
@@ -360,11 +360,11 @@ export function MatchAdminPage() {
         </section>
 
         {/* Players & Profile Completion (especially helpful for quick single matches) */}
-        <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+        <section className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-xl text-[#0F2544]">
-                <UserPlus className="h-5 w-5 text-[#076C50]" />
+              <h2 className="flex items-center gap-2 text-xl text-[#2A1742]">
+                <UserPlus className="h-5 w-5 text-[#006C4A]" />
                 Squad Players &amp; Profile Completion
               </h2>
               <p className="text-xs text-[#44474E]">
@@ -381,12 +381,12 @@ export function MatchAdminPage() {
               value={quickPlayerForm.fullName}
               onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, fullName: e.target.value })}
               placeholder="Player name *"
-              className="rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+              className="rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm"
             />
             <select
               value={quickPlayerForm.teamId}
               onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, teamId: e.target.value })}
-              className="rounded-lg border border-[#C4C6CF] bg-white px-3 py-2 text-sm"
+              className="rounded-lg border border-[#E5D8C6] bg-white px-3 py-2 text-sm"
             >
               <option value={String(teamA._id)}>{teamA.name}</option>
               <option value={String(teamB._id)}>{teamB.name}</option>
@@ -395,21 +395,21 @@ export function MatchAdminPage() {
               value={quickPlayerForm.phone}
               onChange={(e) => setQuickPlayerForm({ ...quickPlayerForm, phone: e.target.value })}
               placeholder={match.isStandalone || !match.tournamentId ? 'Mobile (optional)' : 'Mobile *'}
-              className="rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+              className="rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm"
             />
             <Button type="submit">Add Player</Button>
           </form>
 
           {players.length > 0 && (
-            <div className="divide-y divide-[#E3E2E5] rounded-lg border border-[#E3E2E5]">
+            <div className="divide-y divide-[#EDE2D3] rounded-lg border border-[#EDE2D3]">
               {players.map((p) => {
                 const isIncomplete = p.isProfileComplete === false || !p.phone;
                 return (
                   <div key={p._id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#0F2544]">{p.fullName}</span>
-                        <span className="rounded bg-[#EFEDF0] px-2 py-0.5 text-[11px] font-medium text-[#44474E]">
+                        <span className="font-semibold text-[#2A1742]">{p.fullName}</span>
+                        <span className="rounded bg-[#FAECDB] px-2 py-0.5 text-[11px] font-medium text-[#44474E]">
                           {p.team?.shortName || p.team?.name || 'Team'}
                         </span>
                         {isIncomplete ? (
@@ -439,9 +439,9 @@ export function MatchAdminPage() {
         </section>
 
         {/* Playing XI Setup */}
-        <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+        <section className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl text-[#0F2544]">Playing XI Selection</h2>
+            <h2 className="text-xl text-[#2A1742]">Playing XI Selection</h2>
             <Button onClick={savePlayingXi}>Save Playing XI</Button>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -449,13 +449,13 @@ export function MatchAdminPage() {
               { label: teamA.name, list: teamAPlayers, selected: xiA, setSelected: setXiA },
               { label: teamB.name, list: teamBPlayers, selected: xiB, setSelected: setXiB },
             ].map((side) => (
-              <div key={side.label} className="rounded-lg border border-[#E3E2E5] p-3">
-                <h3 className="mb-2 text-sm font-semibold text-[#0F2544]">{side.label} ({side.selected.size} selected)</h3>
+              <div key={side.label} className="rounded-lg border border-[#EDE2D3] p-3">
+                <h3 className="mb-2 text-sm font-semibold text-[#2A1742]">{side.label} ({side.selected.size} selected)</h3>
                 <div className="space-y-1.5 max-h-60 overflow-y-auto">
                   {side.list.map((p) => {
                     const checked = side.selected.has(String(p._id));
                     return (
-                      <label key={p._id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-[#F5F3F6]">
+                      <label key={p._id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-[#FFF2E1]">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -491,22 +491,22 @@ export function MatchAdminPage() {
               value={playerSearch}
               onChange={(e) => setPlayerSearch(e.target.value)}
               placeholder="Filter by player or team name..."
-              className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm"
             />
-            <div className="mt-2 max-h-48 overflow-y-auto divide-y divide-[#E3E2E5] rounded-lg border border-[#C4C6CF]">
+            <div className="mt-2 max-h-48 overflow-y-auto divide-y divide-[#EDE2D3] rounded-lg border border-[#E5D8C6]">
               {eligiblePlayers.length === 0 ? (
                 <p className="p-3 text-xs text-[#44474E]">No eligible players found.</p>
               ) : (
                 eligiblePlayers.map((p) => (
-                  <label key={p.playerId} className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-[#F5F3F6]">
+                  <label key={p.playerId} className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-[#FFF2E1]">
                     <div className="flex items-center gap-2">
                       <input type="radio" name="motm-winner" checked={selectedWinnerId === p.playerId} onChange={() => setSelectedWinnerId(p.playerId)} />
                       <div>
-                        <div className="font-semibold text-[#0F2544]">{p.fullName}</div>
+                        <div className="font-semibold text-[#2A1742]">{p.fullName}</div>
                         <div className="text-xs text-[#44474E]">{p.teamName} · {p.batting?.runs ?? 0}({p.batting?.balls ?? 0}), {p.bowling?.wickets ?? 0} wkt</div>
                       </div>
                     </div>
-                    <span className="tnum font-bold text-[#0F2544]">{Number(p.finalScore).toFixed(2)}</span>
+                    <span className="tnum font-bold text-[#2A1742]">{Number(p.finalScore).toFixed(2)}</span>
                   </label>
                 ))
               )}
@@ -520,7 +520,7 @@ export function MatchAdminPage() {
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
               placeholder="Explain why the official award is being changed..."
-              className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm"
             />
             {overrideReason.length > 0 && overrideReason.trim().length < 5 && (
               <p className="mt-1 text-xs text-[#BA1A1A]">Please enter at least 5 characters.</p>
@@ -552,7 +552,7 @@ export function MatchAdminPage() {
         title={editingPlayer ? `Complete Profile — ${editingPlayer.fullName}` : 'Player Profile'}
       >
         <form onSubmit={submitCompleteProfile} className="space-y-3 text-sm">
-          <p className="rounded-lg bg-[#DBEAFE]/60 p-2.5 text-xs text-[#1E3A8A]">
+          <p className="rounded-lg bg-[#E0F2FE]/60 p-2.5 text-xs text-[#0C4A6E]">
             Adding a mobile number marks this profile complete so it can be mapped/claimed later. All past runs, wickets, and scorecards stay linked to this exact player.
           </p>
           <div>
@@ -561,7 +561,7 @@ export function MatchAdminPage() {
               required
               value={profileForm.fullName}
               onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
-              className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+              className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -571,7 +571,7 @@ export function MatchAdminPage() {
                 value={profileForm.phone}
                 onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                 placeholder="+91..."
-                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+                className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2"
               />
             </div>
             <div>
@@ -581,7 +581,7 @@ export function MatchAdminPage() {
                 value={profileForm.email}
                 onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                 placeholder="player@example.com"
-                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2"
+                className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2"
               />
             </div>
           </div>
@@ -591,7 +591,7 @@ export function MatchAdminPage() {
               <select
                 value={profileForm.playingRole}
                 onChange={(e) => setProfileForm({ ...profileForm, playingRole: e.target.value })}
-                className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-2"
+                className="w-full rounded-lg border border-[#E5D8C6] bg-white px-3 py-2"
               >
                 <option value="">Not set</option>
                 <option value="BATTER">Batter</option>
@@ -608,7 +608,7 @@ export function MatchAdminPage() {
                 max={999}
                 value={profileForm.jerseyNumber}
                 onChange={(e) => setProfileForm({ ...profileForm, jerseyNumber: e.target.value })}
-                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+                className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 tnum"
               />
             </div>
           </div>

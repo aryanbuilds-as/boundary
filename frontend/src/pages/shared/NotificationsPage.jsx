@@ -44,13 +44,13 @@ export function NotificationsPage() {
       ) : (
         <div className="space-y-2.5">
           {items.map((n) => (
-            <div key={n._id} className={`rounded-xl border p-4 ${n.isRead ? 'border-[#E3E2E5] bg-white' : 'border-[#BFDBFE] bg-[#DBEAFE]/40'}`}>
+            <div key={n._id} className={`rounded-xl border p-4 ${n.isRead ? 'border-[#EDE2D3] bg-white' : 'border-[#BFDBFE] bg-[#E0F2FE]/40'}`}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#0F2544]">{n.title}</h3>
+                <h3 className="text-sm font-semibold text-[#2A1742]">{n.title}</h3>
                 <span className="text-xs text-[#44474E]">{formatDateTime(n.createdAt)}</span>
               </div>
-              <p className="mt-1 text-sm text-[#1B1B1E]">{n.message}</p>
-              {n.link && <Link to={n.link} className="mt-2 inline-block text-xs font-semibold text-[#0F2544] underline">Open</Link>}
+              <p className="mt-1 text-sm text-[#211B10]">{n.message}</p>
+              {n.link && <Link to={n.link} className="mt-2 inline-block text-xs font-semibold text-[#2A1742] underline">Open</Link>}
             </div>
           ))}
         </div>

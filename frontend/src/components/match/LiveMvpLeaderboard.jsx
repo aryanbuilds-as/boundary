@@ -12,12 +12,12 @@ export function LiveMvpLeaderboard({ mvpLeaderboard, loading = false, disconnect
   const topThree = mvpLeaderboard?.topThree || [];
 
   return (
-    <section className="rounded-xl border border-[#C4C6CF] bg-white p-5 space-y-4" aria-label="Live MVP Leaderboard">
+    <section className="rounded-xl border border-[#E5D8C6] bg-white p-5 space-y-4" aria-label="Live MVP Leaderboard">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Trophy className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
-            <h2 className="text-lg text-[#0F2544]">Live MVP Leaderboard</h2>
+            <h2 className="text-lg text-[#2A1742]">Live MVP Leaderboard</h2>
             <StatusBadge status="PROVISIONAL" />
           </div>
           <p className="mt-1 text-xs text-[#44474E]">
@@ -30,11 +30,11 @@ export function LiveMvpLeaderboard({ mvpLeaderboard, loading = false, disconnect
       {loading ? (
         <div className="space-y-2.5" aria-busy="true">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-lg bg-[#EFEDF0]" />
+            <div key={i} className="h-16 animate-pulse rounded-lg bg-[#FAECDB]" />
           ))}
         </div>
       ) : topThree.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#C4C6CF] bg-[#F5F3F6] p-4 text-sm text-[#44474E]">
+        <div className="rounded-lg border border-dashed border-[#E5D8C6] bg-[#FFF2E1] p-4 text-sm text-[#44474E]">
           No usable player statistics yet. Rankings will appear as deliveries are recorded.
         </div>
       ) : (
@@ -42,47 +42,47 @@ export function LiveMvpLeaderboard({ mvpLeaderboard, loading = false, disconnect
           {topThree.map((p) => (
             <div
               key={p.playerId}
-              className="flex flex-col justify-between rounded-xl border border-[#C4C6CF] bg-[#F5F3F6] p-3.5"
+              className="flex flex-col justify-between rounded-xl border border-[#E5D8C6] bg-[#FFF2E1] p-3.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tnum ${
                       p.rank === 1
-                        ? 'bg-[#0F2544] text-white'
+                        ? 'bg-[#2A1742] text-white'
                         : p.rank === 2
-                          ? 'bg-[#076C50] text-white'
-                          : 'bg-[#E3E2E5] text-[#1B1B1E]'
+                          ? 'bg-[#006C4A] text-white'
+                          : 'bg-[#EDE2D3] text-[#211B10]'
                     }`}
                   >
                     #{p.rank}
                   </span>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white border border-[#C4C6CF] text-xs font-bold text-[#0F2544]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white border border-[#E5D8C6] text-xs font-bold text-[#2A1742]">
                     {initials(p.fullName)}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-[#1B1B1E]">{p.fullName}</div>
+                    <div className="truncate text-sm font-semibold text-[#211B10]">{p.fullName}</div>
                     <div className="truncate text-xs text-[#44474E]">{p.teamName || p.teamShortName}</div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="tnum text-xl font-bold text-[#0F2544]">{Number(p.finalScore).toFixed(2)}</div>
+                  <div className="tnum text-xl font-bold text-[#2A1742]">{Number(p.finalScore).toFixed(2)}</div>
                   <div className="text-[11px] font-semibold text-[#44474E]">MVP pts{p.isTied ? ' (Tied)' : ''}</div>
                 </div>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-[#E3E2E5] pt-2.5 text-center text-[11px]">
+              <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-[#EDE2D3] pt-2.5 text-center text-[11px]">
                 <div className="rounded bg-white px-1.5 py-1">
                   <div className="text-[#44474E]">Bat</div>
-                  <div className="tnum font-semibold text-[#1B1B1E]">{Number(p.components?.battingAdjusted ?? 0).toFixed(1)}</div>
+                  <div className="tnum font-semibold text-[#211B10]">{Number(p.components?.battingAdjusted ?? 0).toFixed(1)}</div>
                 </div>
                 <div className="rounded bg-white px-1.5 py-1">
                   <div className="text-[#44474E]">Bowl</div>
-                  <div className="tnum font-semibold text-[#1B1B1E]">{Number(p.components?.bowlingAdjusted ?? 0).toFixed(1)}</div>
+                  <div className="tnum font-semibold text-[#211B10]">{Number(p.components?.bowlingAdjusted ?? 0).toFixed(1)}</div>
                 </div>
                 <div className="rounded bg-white px-1.5 py-1">
                   <div className="text-[#44474E]">Field</div>
-                  <div className="tnum font-semibold text-[#1B1B1E]">{Number(p.components?.fieldingAdjusted ?? 0).toFixed(1)}</div>
+                  <div className="tnum font-semibold text-[#211B10]">{Number(p.components?.fieldingAdjusted ?? 0).toFixed(1)}</div>
                 </div>
               </div>
 

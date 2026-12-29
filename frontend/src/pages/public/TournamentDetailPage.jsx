@@ -76,8 +76,8 @@ export function TournamentDetailPage() {
         key: 'batting',
         title: 'Best Batter',
         icon: Award,
-        accent: 'bg-[#0F2544] text-white',
-        badge: 'bg-[#DBEAFE] text-[#1E3A8A]',
+        accent: 'bg-[#2A1742] text-white',
+        badge: 'bg-[#E0F2FE] text-[#0C4A6E]',
         list: leaderboards?.batting || [],
         player: bestBatter,
         headline: bestBatter ? `${bestBatter.runs} runs` : null,
@@ -90,8 +90,8 @@ export function TournamentDetailPage() {
         key: 'bowling',
         title: 'Best Bowler',
         icon: Target,
-        accent: 'bg-[#BE123C] text-white',
-        badge: 'bg-[#FFE4E6] text-[#881337]',
+        accent: 'bg-[#B02D21] text-white',
+        badge: 'bg-[#FFDAD5] text-[#410000]',
         list: leaderboards?.bowling || [],
         player: bestBowler,
         headline: bestBowler ? `${bestBowler.wickets} wkt${bestBowler.wickets === 1 ? '' : 's'}` : null,
@@ -104,7 +104,7 @@ export function TournamentDetailPage() {
         key: 'fielding',
         title: 'Best Fielder',
         icon: Shield,
-        accent: 'bg-[#076C50] text-white',
+        accent: 'bg-[#006C4A] text-white',
         badge: 'bg-[#D1FAE5] text-[#064E3B]',
         list: leaderboards?.fielding || [],
         player: bestFielder,
@@ -119,11 +119,11 @@ export function TournamentDetailPage() {
     return (
       <section className="space-y-3" aria-label="Best Players">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl text-[#0F2544]">Best players</h2>
+          <h2 className="text-2xl text-[#2A1742]">Best players</h2>
           <button
             type="button"
             onClick={() => setTab('leaderboard')}
-            className="text-xs font-semibold text-[#0F2544] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[#2A1742] hover:underline cursor-pointer"
           >
             View full leaderboard →
           </button>
@@ -132,7 +132,7 @@ export function TournamentDetailPage() {
           {cards.map((c) => {
             const Icon = c.icon;
             return (
-              <div key={c.key} className="flex flex-col justify-between rounded-xl border border-[#C4C6CF] bg-white p-5">
+              <div key={c.key} className="flex flex-col justify-between rounded-xl border border-[#E5D8C6] bg-white p-5">
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.badge}`}>
@@ -148,23 +148,23 @@ export function TournamentDetailPage() {
                           {initials(c.player.fullName)}
                         </div>
                         <div className="min-w-0">
-                          <Link to={`/players/${c.player.playerId}`} className="block truncate text-base font-bold text-[#0F2544] hover:underline">
+                          <Link to={`/players/${c.player.playerId}`} className="block truncate text-base font-bold text-[#2A1742] hover:underline">
                             {c.player.fullName}
                           </Link>
                           <div className="truncate text-xs text-[#44474E]">{c.player.teamName || c.player.teamShortName}</div>
                         </div>
                       </div>
-                      <div className="tnum text-right text-xl font-bold text-[#0F2544] shrink-0">{c.headline}</div>
+                      <div className="tnum text-right text-xl font-bold text-[#2A1742] shrink-0">{c.headline}</div>
                     </div>
                   ) : (
                     <p className="py-2 text-sm text-[#44474E]">{c.detail}</p>
                   )}
                 </div>
                 {c.player && c.list.length > 1 && (
-                  <div className="mt-3 space-y-1 border-t border-[#E3E2E5] pt-2.5 text-xs">
+                  <div className="mt-3 space-y-1 border-t border-[#EDE2D3] pt-2.5 text-xs">
                     {c.list.slice(1, 3).map((rp, i) => (
                       <div key={rp.playerId} className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[#1B1B1E]">
+                        <span className="truncate text-[#211B10]">
                           <strong className="tnum text-[#44474E] mr-1">#{rp.rank || i + 2}</strong>
                           <Link to={`/players/${rp.playerId}`} className="font-medium hover:underline">{rp.fullName}</Link>
                         </span>
@@ -174,7 +174,7 @@ export function TournamentDetailPage() {
                   </div>
                 )}
                 {c.player && (
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E3E2E5] pt-2.5 text-xs text-[#44474E]">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EDE2D3] pt-2.5 text-xs text-[#44474E]">
                     <span className="tnum truncate">{c.detail}</span>
                     <button
                       type="button"
@@ -182,7 +182,7 @@ export function TournamentDetailPage() {
                         setLbTab(c.key);
                         setTab('leaderboard');
                       }}
-                      className="shrink-0 font-semibold text-[#0F2544] hover:underline cursor-pointer"
+                      className="shrink-0 font-semibold text-[#2A1742] hover:underline cursor-pointer"
                     >
                       All ({c.list.length})
                     </button>
@@ -209,7 +209,7 @@ export function TournamentDetailPage() {
   return (
     <PublicLayout>
       <div className="space-y-6">
-        <section className="rounded-2xl border border-[#C4C6CF] bg-[#0F2544] p-4 text-white sm:p-8">
+        <section className="rounded-3xl bg-gradient-to-br from-[#230E36] via-[#6B1253] to-[#C92347] p-5 text-white shadow-[0_20px_50px_-15px_rgba(35,14,54,0.45)] sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -217,8 +217,8 @@ export function TournamentDetailPage() {
                 <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold">{tournament.format} · {tournament.oversPerInnings} ov</span>
               </div>
               <h1 className="text-3xl sm:text-4xl">{tournament.name}</h1>
-              {tournament.description && <p className="mt-2 max-w-2xl text-sm text-[#D6E3FF]">{tournament.description}</p>}
-              <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#D6E3FF]">
+              {tournament.description && <p className="mt-2 max-w-2xl text-sm text-[#FDE68A]">{tournament.description}</p>}
+              <div className="mt-4 flex flex-wrap gap-4 text-xs text-[#FDE68A]">
                 <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{tournament.location || 'TBD'}</span>
                 <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{formatDate(tournament.startDate)} – {formatDate(tournament.endDate)}</span>
               </div>
@@ -226,13 +226,13 @@ export function TournamentDetailPage() {
             <div className="flex flex-wrap gap-2">
               <Link
                 to={`/tournaments/${tournament.slug}/nrr-prediction`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#076C50] px-4 py-2 text-sm font-semibold text-white hover:bg-[#05523D]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#006C4A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#05523D]"
               >
                 <Calculator className="h-4 w-4" />
                 NRR Prediction
               </Link>
               {isAdmin && (
-                <Link to={`/admin/tournaments/${tournament._id}`} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#0F2544]">
+                <Link to={`/admin/tournaments/${tournament._id}`} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#2A1742]">
                   <Settings className="h-4 w-4" />
                   Manage Tournament
                 </Link>
@@ -241,7 +241,7 @@ export function TournamentDetailPage() {
           </div>
         </section>
 
-        <div className="no-scrollbar scroll-x-touch flex gap-1.5 border-b border-[#C4C6CF] pb-2" role="tablist">
+        <div className="no-scrollbar scroll-x-touch flex gap-1.5 border-b border-[#E5D8C6] pb-2" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -249,7 +249,7 @@ export function TournamentDetailPage() {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#0F2544] text-white' : 'text-[#44474E] hover:bg-[#EFEDF0]'}`}
+              className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#2A1742] text-white' : 'text-[#44474E] hover:bg-[#FAECDB]'}`}
             >
               {t.label}
             </button>
@@ -261,17 +261,17 @@ export function TournamentDetailPage() {
             {/* Prominent Official Points Table / Leaderboard */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-2xl text-[#0F2544]">Official points table</h2>
+                <h2 className="text-2xl text-[#2A1742]">Official points table</h2>
                 <div className="flex gap-2">
                   <Link
                     to={`/nrr-calculator?tournament=${tournament.slug}`}
-                    className="rounded-lg border border-[#C4C6CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2544] hover:bg-[#F5F3F6]"
+                    className="rounded-lg border border-[#E5D8C6] bg-white px-3 py-1.5 text-xs font-semibold text-[#2A1742] hover:bg-[#FFF2E1]"
                   >
                     NRR Calculator
                   </Link>
                   <Link
                     to={`/tournaments/${tournament.slug}/nrr-prediction`}
-                    className="rounded-lg bg-[#076C50] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#05523D]"
+                    className="rounded-lg bg-[#006C4A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#05523D]"
                   >
                     Predict Scenarios
                   </Link>
@@ -288,7 +288,7 @@ export function TournamentDetailPage() {
             {renderBestPlayersSection()}
 
             <div className="space-y-3">
-              <h2 className="text-xl text-[#0F2544]">Recent &amp; live matches</h2>
+              <h2 className="text-xl text-[#2A1742]">Recent &amp; live matches</h2>
               {matches.length === 0 ? (
                 <EmptyState title="No matches scheduled" description="Fixtures will appear here once scheduled by the tournament admin." />
               ) : (
@@ -304,12 +304,12 @@ export function TournamentDetailPage() {
           teams.length === 0 ? <EmptyState title="No teams added yet" /> : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {teams.map((t) => (
-                <Link key={t._id} to={`/tournaments/${tournament.slug}/teams/${t._id}`} className="flex items-center gap-3 rounded-xl border border-[#C4C6CF] bg-white p-4 hover:border-[#0F2544]">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white" style={{ backgroundColor: t.primaryColor || '#0F2544' }}>
+                <Link key={t._id} to={`/tournaments/${tournament.slug}/teams/${t._id}`} className="flex items-center gap-3 rounded-xl border border-[#E5D8C6] bg-white p-4 hover:border-[#2A1742]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white" style={{ backgroundColor: t.primaryColor || '#2A1742' }}>
                     {t.shortName}
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-[#0F2544]">{t.name}</div>
+                    <div className="truncate font-semibold text-[#2A1742]">{t.name}</div>
                     <div className="text-xs text-[#44474E]">{t.city || 'Club team'}</div>
                   </div>
                 </Link>
@@ -352,19 +352,19 @@ export function TournamentDetailPage() {
               fielding: 'Fielding Rankings (All Fielders)',
             };
             return (
-              <section key={cat} className="scroll-x-touch rounded-xl border border-[#C4C6CF] bg-white">
-                <div className="flex items-center justify-between border-b border-[#E3E2E5] bg-[#0F2544] px-3.5 py-2.5 text-white sm:px-4">
+              <section key={cat} className="scroll-x-touch rounded-xl border border-[#E5D8C6] bg-white">
+                <div className="flex items-center justify-between border-b border-[#EDE2D3] bg-[#2A1742] px-3.5 py-2.5 text-white sm:px-4">
                   <h3 className="text-sm font-semibold">{titles[cat]}</h3>
-                  <span className="tnum shrink-0 text-xs text-[#D6E3FF]">{list.length} ranked</span>
+                  <span className="tnum shrink-0 text-xs text-[#FDE68A]">{list.length} ranked</span>
                 </div>
                 {list.length === 0 ? (
                   <div className="p-5 text-sm text-[#44474E]">No {cat} stats recorded yet in this tournament.</div>
                 ) : (
                   <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-[11px] sm:text-xs font-semibold text-[#44474E]">
+                    <thead className="border-b border-[#EDE2D3] bg-[#FFF2E1] text-[11px] sm:text-xs font-semibold text-[#44474E]">
                       <tr>
                         <th className="px-2.5 py-2.5 sm:px-4">Rank</th>
-                        <th className="sticky left-0 z-10 min-w-[120px] bg-[#F5F3F6] px-2.5 py-2.5 sm:px-4">Player</th>
+                        <th className="sticky left-0 z-10 min-w-[120px] bg-[#FFF2E1] px-2.5 py-2.5 sm:px-4">Player</th>
                         <th className="px-3 py-2.5">Team</th>
                         <th className="px-3 py-2.5 text-right">M</th>
                         {cat === 'batting' && (
@@ -396,12 +396,12 @@ export function TournamentDetailPage() {
                         )}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E3E2E5]">
+                    <tbody className="divide-y divide-[#EDE2D3]">
                       {list.map((row, idx) => (
-                        <tr key={row.playerId} className="group hover:bg-[#FBF9FC]">
-                          <td className="tnum px-2.5 py-2.5 font-bold text-[#0F2544] sm:px-4">#{row.rank || idx + 1}</td>
-                          <td className="sticky left-0 z-10 bg-white px-2.5 py-2.5 group-hover:bg-[#FBF9FC] sm:px-4">
-                            <Link to={`/players/${row.playerId}`} className="font-semibold text-[#0F2544] hover:underline">
+                        <tr key={row.playerId} className="group hover:bg-[#FFF8F3]">
+                          <td className="tnum px-2.5 py-2.5 font-bold text-[#2A1742] sm:px-4">#{row.rank || idx + 1}</td>
+                          <td className="sticky left-0 z-10 bg-white px-2.5 py-2.5 group-hover:bg-[#FFF8F3] sm:px-4">
+                            <Link to={`/players/${row.playerId}`} className="font-semibold text-[#2A1742] hover:underline">
                               {row.fullName}
                             </Link>
                           </td>
@@ -409,7 +409,7 @@ export function TournamentDetailPage() {
                           <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.matchesPlayed}</td>
                           {cat === 'batting' && (
                             <>
-                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#0F2544]">{row.runs}</td>
+                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#2A1742]">{row.runs}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.balls}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.highestScore}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.fours}/{row.sixes}</td>
@@ -418,7 +418,7 @@ export function TournamentDetailPage() {
                           )}
                           {cat === 'bowling' && (
                             <>
-                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#BE123C]">{row.wickets}</td>
+                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#B02D21]">{row.wickets}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.oversBowled}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.runsConceded}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.maidens}</td>
@@ -428,7 +428,7 @@ export function TournamentDetailPage() {
                           )}
                           {cat === 'fielding' && (
                             <>
-                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#076C50]">{row.totalFieldingDismissals}</td>
+                              <td className="tnum px-3 py-2.5 text-right font-bold text-[#006C4A]">{row.totalFieldingDismissals}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.catches}</td>
                               <td className="tnum px-3 py-2.5 text-right text-[#44474E]">{row.runOuts}</td>
                               <td className="tnum px-4 py-2.5 text-right text-[#44474E]">{row.stumpings}</td>
@@ -460,7 +460,7 @@ export function TournamentDetailPage() {
                       key={k.id}
                       type="button"
                       onClick={() => setLbTab(k.id)}
-                      className={`rounded-lg px-3 py-1.5 text-sm font-semibold cursor-pointer ${lbTab === k.id ? 'bg-[#076C50] text-white' : 'border border-[#C4C6CF] bg-white text-[#44474E]'}`}
+                      className={`rounded-lg px-3 py-1.5 text-sm font-semibold cursor-pointer ${lbTab === k.id ? 'bg-[#006C4A] text-white' : 'border border-[#E5D8C6] bg-white text-[#44474E]'}`}
                     >
                       {k.label}
                     </button>

@@ -47,25 +47,25 @@ export function SettingsPage() {
         <ErrorBanner message={error} />
         {msg && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2.5 text-sm text-[#064E3B]">{msg}</div>}
 
-        <form onSubmit={saveProfile} className="space-y-3 rounded-xl border border-[#C4C6CF] bg-white p-5">
-          <h2 className="text-lg text-[#0F2544]">Profile</h2>
+        <form onSubmit={saveProfile} className="space-y-3 rounded-xl border border-[#E5D8C6] bg-white p-5">
+          <h2 className="text-lg text-[#2A1742]">Profile</h2>
           <div>
             <label className="mb-1 block text-xs font-semibold">Display name</label>
-            <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+            <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
           </div>
           <ImageUpload label="Profile photo (optional)" value={avatarUrl} onChange={setAvatarUrl} category="avatars" />
           <Button type="submit">Save Profile</Button>
         </form>
 
-        <form onSubmit={changePassword} className="space-y-3 rounded-xl border border-[#C4C6CF] bg-white p-5">
-          <h2 className="text-lg text-[#0F2544]">Change password</h2>
+        <form onSubmit={changePassword} className="space-y-3 rounded-xl border border-[#E5D8C6] bg-white p-5">
+          <h2 className="text-lg text-[#2A1742]">Change password</h2>
           <div>
             <label className="mb-1 block text-xs font-semibold">Current password</label>
-            <input type="password" required value={pwForm.currentPassword} onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+            <input type="password" required value={pwForm.currentPassword} onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">New password (min 8 chars)</label>
-            <input type="password" required minLength={8} value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+            <input type="password" required minLength={8} value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
           </div>
           <Button type="submit">Update Password</Button>
         </form>

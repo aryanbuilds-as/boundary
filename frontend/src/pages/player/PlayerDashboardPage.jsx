@@ -26,7 +26,7 @@ export function PlayerDashboardPage() {
     <DashboardLayout title="Player Dashboard" subtitle="Your linked cricket profile, career stats, and match history">
       {!linked ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#DBEAFE] p-4 text-sm text-[#1E3A8A]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#E0F2FE] p-4 text-sm text-[#0C4A6E]">
             <Info className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <strong>Your account is not linked to a cricket player profile yet.</strong>
@@ -40,7 +40,7 @@ export function PlayerDashboardPage() {
             title="No linked player profile"
             description="Once your profile is securely linked through the verified claim flow, your career statistics and match history will appear here."
             action={
-              <Link to="/admin/tournaments/new" className="rounded-lg bg-[#0F2544] px-4 py-2 text-sm font-semibold text-white">
+              <Link to="/admin/tournaments/new" className="rounded-lg bg-[#2A1742] px-4 py-2 text-sm font-semibold text-white">
                 Create a Tournament Instead
               </Link>
             }
@@ -52,14 +52,14 @@ export function PlayerDashboardPage() {
         <ErrorBanner message={error} />
       ) : (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#C4C6CF] bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5D8C6] bg-white p-5">
             <div>
-              <h2 className="text-2xl text-[#0F2544]">{data?.player?.fullName || linked.fullName}</h2>
+              <h2 className="text-2xl text-[#2A1742]">{data?.player?.fullName || linked.fullName}</h2>
               <p className="text-sm text-[#44474E]">
                 {linked.playingRole?.replace(/_/g, ' ') || 'Player'} {linked.jerseyNumber != null ? `· #${linked.jerseyNumber}` : ''}
               </p>
             </div>
-            <Link to={`/players/${linked._id}`} className="rounded-lg border border-[#C4C6CF] px-4 py-2 text-sm font-semibold text-[#0F2544] hover:bg-[#F5F3F6]">
+            <Link to={`/players/${linked._id}`} className="rounded-lg border border-[#E5D8C6] px-4 py-2 text-sm font-semibold text-[#2A1742] hover:bg-[#FFF2E1]">
               View Public Profile
             </Link>
           </div>
@@ -73,9 +73,9 @@ export function PlayerDashboardPage() {
                 { label: 'Wickets', value: data.stats.wickets },
                 { label: 'Strike Rate', value: data.stats.strikeRate.toFixed(1) },
               ].map((s) => (
-                <div key={s.label} className="rounded-xl border border-[#C4C6CF] bg-white p-4">
+                <div key={s.label} className="rounded-xl border border-[#E5D8C6] bg-white p-4">
                   <div className="text-xs font-semibold text-[#44474E]">{s.label}</div>
-                  <div className="tnum mt-1 text-2xl font-bold text-[#0F2544]">{s.value}</div>
+                  <div className="tnum mt-1 text-2xl font-bold text-[#2A1742]">{s.value}</div>
                 </div>
               ))}
             </div>

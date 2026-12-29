@@ -23,9 +23,9 @@ export function ActivityHistoryPage() {
       {loading ? <LoadingSkeleton rows={4} /> : logs.length === 0 ? (
         <EmptyState title="No audit activity recorded" description="Actions inside your managed tournaments will appear here chronologically." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#C4C6CF] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-[#E5D8C6] bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E3E2E5] bg-[#F5F3F6] text-xs font-semibold text-[#44474E]">
+            <thead className="border-b border-[#EDE2D3] bg-[#FFF2E1] text-xs font-semibold text-[#44474E]">
               <tr>
                 <th className="px-4 py-3">Time</th>
                 <th className="px-4 py-3">Actor</th>
@@ -33,13 +33,13 @@ export function ActivityHistoryPage() {
                 <th className="px-4 py-3">Summary</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E2E5]">
+            <tbody className="divide-y divide-[#EDE2D3]">
               {logs.map((l) => (
                 <tr key={l._id}>
                   <td className="px-4 py-2.5 font-[Red_Hat_Mono] text-xs text-[#44474E] whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
-                  <td className="px-4 py-2.5 text-xs font-semibold text-[#0F2544]">@{l.actorUserId?.username || 'system'}</td>
-                  <td className="px-4 py-2.5"><span className="rounded bg-[#EFEDF0] px-2 py-0.5 text-xs font-semibold">{l.action}</span></td>
-                  <td className="px-4 py-2.5 text-xs text-[#1B1B1E]">{l.summary}{l.reason ? ` — Reason: ${l.reason}` : ''}</td>
+                  <td className="px-4 py-2.5 text-xs font-semibold text-[#2A1742]">@{l.actorUserId?.username || 'system'}</td>
+                  <td className="px-4 py-2.5"><span className="rounded bg-[#FAECDB] px-2 py-0.5 text-xs font-semibold">{l.action}</span></td>
+                  <td className="px-4 py-2.5 text-xs text-[#211B10]">{l.summary}{l.reason ? ` — Reason: ${l.reason}` : ''}</td>
                 </tr>
               ))}
             </tbody>

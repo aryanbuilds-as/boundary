@@ -68,20 +68,20 @@ export function TeamProfilePage() {
         <ErrorBanner message={error} />
         {msg && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2.5 text-sm text-[#064E3B]">{msg}</div>}
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C4C6CF] bg-white p-6">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5D8C6] bg-white p-6">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl text-xl font-bold text-white" style={{ backgroundColor: team.primaryColor || '#0F2544' }}>
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl text-xl font-bold text-white" style={{ backgroundColor: team.primaryColor || '#2A1742' }}>
               {team.shortName}
             </div>
             <div>
-              <h1 className="text-3xl text-[#0F2544]">{team.name}</h1>
+              <h1 className="text-3xl text-[#2A1742]">{team.name}</h1>
               <p className="text-sm text-[#44474E]">{team.city || 'Cricket Club'} · {squad.length} player{squad.length === 1 ? '' : 's'}</p>
             </div>
           </div>
           {data.canManage && data.manageableTournamentIds?.[0] && (
             <Link
               to={`/admin/tournaments/${data.manageableTournamentIds[0]}`}
-              className="rounded-lg border border-[#C4C6CF] px-3.5 py-2 text-xs font-semibold text-[#0F2544] hover:bg-[#F5F3F6]"
+              className="rounded-lg border border-[#E5D8C6] px-3.5 py-2 text-xs font-semibold text-[#2A1742] hover:bg-[#FFF2E1]"
             >
               Manage in Tournament
             </Link>
@@ -89,22 +89,22 @@ export function TeamProfilePage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl text-[#0F2544]">Squad</h2>
+          <h2 className="text-xl text-[#2A1742]">Squad</h2>
           {squad.length === 0 ? <EmptyState title="No players in squad yet" /> : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {squad.map((p) => (
                 <div
                   key={`${p._id}-${p.tournamentId || 'global'}`}
-                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#C4C6CF] bg-white px-4 py-3 hover:border-[#0F2544]"
+                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E5D8C6] bg-white px-4 py-3 hover:border-[#2A1742]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Link to={`/players/${p._id}`} className="truncate font-semibold text-[#0F2544] hover:underline">
+                    <Link to={`/players/${p._id}`} className="truncate font-semibold text-[#2A1742] hover:underline">
                       {p.fullName}
                     </Link>
                     <span className="shrink-0 text-xs text-[#44474E]">{p.playingRole?.replace(/_/g, ' ') || 'Player'}</span>
                   </div>
                   {p.canManage && p.tournamentId && (
-                    <div className="flex items-center gap-1.5 border-t border-[#E3E2E5] pt-2">
+                    <div className="flex items-center gap-1.5 border-t border-[#EDE2D3] pt-2">
                       <button
                         type="button"
                         onClick={() => removeFromTeam(p)}
@@ -118,7 +118,7 @@ export function TeamProfilePage() {
                         type="button"
                         onClick={() => deletePlayer(p)}
                         aria-label={`Delete ${p.fullName}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFE4E6] px-2.5 py-1 text-xs font-semibold text-[#881337] hover:bg-[#FECDD3] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#FECDD3] bg-[#FFDAD5] px-2.5 py-1 text-xs font-semibold text-[#410000] hover:bg-[#FECDD3] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Delete</span>
@@ -132,7 +132,7 @@ export function TeamProfilePage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl text-[#0F2544]">Fixtures &amp; results</h2>
+          <h2 className="text-xl text-[#2A1742]">Fixtures &amp; results</h2>
           {matches.length === 0 ? <EmptyState title="No matches recorded for this team" /> : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{matches.map((m) => <MatchCard key={m._id} match={m} />)}</div>
           )}

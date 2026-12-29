@@ -35,14 +35,14 @@ export function LiveMatchesPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl text-[#0F2544]">Live matches</h1>
+            <h1 className="text-3xl text-[#2A1742]">Live matches</h1>
             <p className="text-sm text-[#44474E]">In-progress matches updating in real time.</p>
           </div>
           <select
             value={format}
             onChange={(e) => setFormat(e.target.value)}
             aria-label="Filter by format"
-            className="rounded-lg border border-[#C4C6CF] bg-white px-3 py-2 text-sm text-[#1B1B1E]"
+            className="rounded-lg border border-[#E5D8C6] bg-white px-3 py-2 text-sm text-[#211B10]"
           >
             <option value="">All formats</option>
             <option value="T10">T10</option>

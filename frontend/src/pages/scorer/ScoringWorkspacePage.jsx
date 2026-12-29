@@ -491,8 +491,8 @@ export function ScoringWorkspacePage() {
   if (!live?.match) return <div className="p-6"><ErrorBanner message={error || 'Match not found'} /></div>;
   if (!live.permissions?.canScore) {
     return (
-      <div className="min-h-screen bg-[#FBF9FC] p-6">
-        <PermissionDenied message="You do not have active scoring permission for this match." action={<Link to="/scorer" className="rounded-lg bg-[#0F2544] px-4 py-2 text-sm font-semibold text-white">Back to Scorer Dashboard</Link>} />
+      <div className="min-h-screen bg-[#FFF8F3] p-6">
+        <PermissionDenied message="You do not have active scoring permission for this match." action={<Link to="/scorer" className="rounded-lg bg-[#2A1742] px-4 py-2 text-sm font-semibold text-white">Back to Scorer Dashboard</Link>} />
       </div>
     );
   }
@@ -546,22 +546,22 @@ export function ScoringWorkspacePage() {
   const syncBadgeStatus = !isOnline ? 'OFFLINE' : syncing ? 'SYNCING' : hasConflict ? 'CONFLICT' : queued.length > 0 ? 'PENDING' : 'SYNCED';
 
   return (
-    <div className="safe-bottom min-h-[100dvh] bg-[#FBF9FC] pb-10">
-      {/* Compact Top Bar */}
-      <header className="safe-top sticky top-0 z-30 flex items-center justify-between gap-2 bg-[#0F2544] px-3 py-2.5 text-white sm:px-4 sm:py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <Link to="/scorer" className="rounded-lg bg-white/10 p-2 hover:bg-white/20" aria-label="Back to scorer dashboard">
+    <div className="safe-bottom min-h-[100dvh] bg-[#FFF8F3] pb-10">
+      {/* Minimal top bar */}
+      <header className="safe-top sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E5D8C6] bg-white/95 backdrop-blur-md px-3 py-2.5 text-[#211B10] sm:px-4 sm:py-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link to="/scorer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF2E1] text-[#2A1742] hover:bg-[#FAECDB]" aria-label="Back to scorer dashboard">
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">{teamA.shortName} vs {teamB.shortName}</div>
-            <div className="truncate text-[11px] text-[#D6E3FF]">{match.tournamentId?.name}</div>
+            <div className="truncate font-[Fredoka] text-sm font-semibold text-[#2A1742]">{teamA.shortName} vs {teamB.shortName}</div>
+            <div className="truncate text-[11px] text-[#44474E]">{match.tournamentId?.name || 'Single Match'}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={syncBadgeStatus} label={queued.length > 0 ? `${syncBadgeStatus === 'PENDING' ? 'Sync pending' : syncBadgeStatus} (${queued.length})` : undefined} />
           {queued.length > 0 && isOnline && (
-            <button onClick={handleSync} disabled={syncing} className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer" aria-label="Sync queued events">
+            <button onClick={handleSync} disabled={syncing} className="rounded-full bg-[#FFF2E1] p-2 text-[#2A1742] hover:bg-[#FAECDB] cursor-pointer" aria-label="Sync queued events">
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
             </button>
           )}
@@ -570,52 +570,67 @@ export function ScoringWorkspacePage() {
 
       <div className="mx-auto max-w-4xl space-y-3.5 p-3 sm:space-y-4 sm:p-4">
         <ErrorBanner message={error} onRetry={loadSnapshot} />
-        {toast && <div className="rounded-lg border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2 text-xs font-semibold text-[#064E3B]">{toast}</div>}
+        {toast && <div className="rounded-full border border-[#A7F3D0] bg-[#D1FAE5] px-4 py-2 text-xs font-semibold text-[#064E3B]">{toast}</div>}
 
-        {/* Dominant Live Scoreboard */}
+        {/* Live scoreboard */}
         {activeInn && (
-          <section className="rounded-2xl border border-[#C4C6CF] bg-white p-4 sm:p-6 space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#44474E]">
-                  Innings {activeInn.inningsNumber} · {String(activeInn.battingTeamId) === String(teamA._id) ? teamA.name : teamB.name}
-                </div>
-                <div className="tnum text-3xl font-bold text-[#0F2544] sm:text-5xl">
-                  {activeInn.totalRuns}/{activeInn.wickets}{' '}
-                  <span className="text-base font-medium text-[#44474E] sm:text-xl">
-                    ({Math.floor((activeInn.legalBalls || 0) / 6)}.{(activeInn.legalBalls || 0) % 6} / {activeInn.oversLimit} ov)
-                  </span>
-                </div>
-              </div>
-              <div className="tnum text-right text-sm">
-                <div className="font-semibold text-[#0F2544]">CRR: {Number(match.summary?.currentRunRate || 0).toFixed(2)}</div>
-                {activeInn.targetRuns && (
-                  <div className="font-semibold text-[#BE123C]">
-                    Target {activeInn.targetRuns} · Need {match.summary?.runsNeeded ?? 0} off {match.summary?.ballsRemaining ?? 0}b
-                  </div>
-                )}
-              </div>
+          <section className="rounded-3xl bg-gradient-to-br from-[#230E36] via-[#6B1253] to-[#C92347] p-4 text-white shadow-[0_20px_50px_-15px_rgba(35,14,54,0.45)] sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 font-semibold text-white">
+                <span className="h-2 w-2 rounded-full bg-[#FBBF24]" aria-hidden="true" />
+                Innings {activeInn.inningsNumber} · {String(activeInn.battingTeamId) === String(teamA._id) ? teamA.name : teamB.name}
+              </span>
+              <span className="tnum font-semibold text-[#FDE68A]">
+                CRR: {Number(match.summary?.currentRunRate || 0).toFixed(2)}
+                {activeInn.targetRuns ? ` · Target ${activeInn.targetRuns}` : ''}
+              </span>
             </div>
-            <DeliveryStrip deliveries={activeInn.scorecard?.recentDeliveries || []} />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#EAB308] bg-[#FFF8F3] px-4 py-3.5 text-[#211B10] sm:px-5 sm:py-4">
+              <div>
+                <div className="tnum text-4xl font-bold text-[#2A1742] sm:text-5xl">
+                  {activeInn.totalRuns}/{activeInn.wickets}
+                </div>
+                <div className="tnum mt-0.5 text-xs font-semibold text-[#44474E] sm:text-sm">
+                  {Math.floor((activeInn.legalBalls || 0) / 6)}.{(activeInn.legalBalls || 0) % 6} / {activeInn.oversLimit} overs
+                </div>
+              </div>
+              {activeInn.targetRuns && (
+                <div className="tnum text-right text-xs sm:text-sm">
+                  <div className="font-bold text-[#B02D21]">
+                    Need {match.summary?.runsNeeded ?? 0} off {match.summary?.ballsRemaining ?? 0}b
+                  </div>
+                  {match.summary?.requiredRunRate != null && (
+                    <div className="font-semibold text-[#44474E]">
+                      RRR: {Number(match.summary.requiredRunRate).toFixed(2)}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-white/10 p-2.5 backdrop-blur-sm">
+              <DeliveryStrip deliveries={activeInn.scorecard?.recentDeliveries || []} />
+            </div>
           </section>
         )}
 
         {/* Match Completed Banner */}
         {match.status === 'COMPLETED' ? (
-          <div className="rounded-2xl border-2 border-[#076C50] bg-[#D1FAE5] p-6 text-center text-[#064E3B] space-y-2">
+          <div className="rounded-2xl border-2 border-[#006C4A] bg-[#D1FAE5] p-6 text-center text-[#064E3B] space-y-2">
             <h2 className="text-2xl">Match Completed</h2>
             <p className="font-semibold">{match.result?.summary}</p>
             <p className="text-xs">Man of the Match has been automatically calculated and published in the public Match Centre.</p>
             <div className="pt-2 flex flex-wrap justify-center gap-2">
-              <Link to={`/matches/${matchId}`} className="rounded-lg bg-[#0F2544] px-4 py-2 text-sm font-semibold text-white">Open Match Centre</Link>
+              <Link to={`/matches/${matchId}`} className="rounded-lg bg-[#2A1742] px-4 py-2 text-sm font-semibold text-white">Open Match Centre</Link>
               <Link to={`/admin/matches/${matchId}`} className="rounded-lg border border-[#064E3B] px-4 py-2 text-sm font-semibold">Admin View</Link>
             </div>
           </div>
         ) : isCompletedInnings ? (
           /* Start Innings Setup */
-          <section className="rounded-2xl border border-[#C4C6CF] bg-white p-5 space-y-4">
+          <section className="rounded-2xl border border-[#E5D8C6] bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl text-[#0F2544]">Start Innings {(live.innings?.length || 0) + 1}</h2>
+              <h2 className="text-xl text-[#2A1742]">Start Innings {(live.innings?.length || 0) + 1}</h2>
               {inn1Completed && (
                 <Button variant="secondary" size="sm" disabled={busy} onClick={goBackToInnings1}>
                   <ArrowLeft className="h-4 w-4" /> Back to Innings 1
@@ -623,7 +638,7 @@ export function ScoringWorkspacePage() {
               )}
             </div>
             {usingSquadFallback && (battingOptions.length > 0 || bowlingOptions.length > 0) && (
-              <p className="rounded-lg bg-[#DBEAFE] px-3 py-2 text-xs text-[#1E3A8A]">
+              <p className="rounded-lg bg-[#E0F2FE] px-3 py-2 text-xs text-[#0C4A6E]">
                 Playing XI isn&apos;t locked yet — showing full team squads so you can start right away.
               </p>
             )}
@@ -648,7 +663,7 @@ export function ScoringWorkspacePage() {
                       setNonStrikerId('');
                       setBowlerId('');
                     }}
-                    className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm"
                   >
                     <option value={String(teamA._id)}>{teamA.name}</option>
                     <option value={String(teamB._id)}>{teamB.name}</option>
@@ -657,21 +672,21 @@ export function ScoringWorkspacePage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Opening bowler</label>
-                <select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                <select value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                   <option value="">Select bowler...</option>
                   {bowlingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Striker</label>
-                <select value={strikerId} onChange={(e) => setStrikerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                <select value={strikerId} onChange={(e) => setStrikerId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                   <option value="">Select striker...</option>
                   {battingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Non-striker</label>
-                <select value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm">
+                <select value={nonStrikerId} onChange={(e) => setNonStrikerId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm">
                   <option value="">Select non-striker...</option>
                   {battingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
                 </select>
@@ -682,16 +697,16 @@ export function ScoringWorkspacePage() {
         ) : (
           /* Live Ball-by-Ball Scoring Controls */
           <>
-            <section className="grid grid-cols-1 gap-2 rounded-xl border border-[#C4C6CF] bg-white p-3 sm:grid-cols-3">
+            <section className="grid grid-cols-1 gap-2 rounded-xl border border-[#E5D8C6] bg-white p-3 sm:grid-cols-3">
               {/* Locked Striker Card (cannot change mid-innings except via Wicket or Retired Hurt) */}
-              <div className="rounded-lg border border-[#0F2544]/30 bg-[#F5F3F6] px-3 py-2">
+              <div className="rounded-lg border border-[#2A1742]/30 bg-[#FFF2E1] px-3 py-2">
                 <div className="flex items-center justify-between text-[11px] font-semibold text-[#44474E]">
                   <span>Striker (locked)</span>
-                  <span className="tnum text-[#0F2544]">
+                  <span className="tnum text-[#2A1742]">
                     {strikerStat ? `${strikerStat.runs}(${strikerStat.balls})` : '0(0)'}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate text-sm font-bold text-[#0F2544]">
+                <div className="mt-0.5 truncate text-sm font-bold text-[#2A1742]">
                   {players?.[strikerId]?.fullName || 'Batter'} *
                 </div>
                 <div className="tnum mt-0.5 text-[11px] text-[#44474E]">
@@ -700,14 +715,14 @@ export function ScoringWorkspacePage() {
               </div>
 
               {/* Locked Non-striker Card */}
-              <div className="rounded-lg border border-[#C4C6CF] bg-[#F5F3F6] px-3 py-2">
+              <div className="rounded-lg border border-[#E5D8C6] bg-[#FFF2E1] px-3 py-2">
                 <div className="flex items-center justify-between text-[11px] font-semibold text-[#44474E]">
                   <span>Non-striker (locked)</span>
-                  <span className="tnum text-[#1B1B1E]">
+                  <span className="tnum text-[#211B10]">
                     {nonStrikerStat ? `${nonStrikerStat.runs}(${nonStrikerStat.balls})` : '0(0)'}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate text-sm font-semibold text-[#1B1B1E]">
+                <div className="mt-0.5 truncate text-sm font-semibold text-[#211B10]">
                   {players?.[nonStrikerId]?.fullName || 'Batter'}
                 </div>
                 <div className="tnum mt-0.5 text-[11px] text-[#44474E]">
@@ -719,12 +734,12 @@ export function ScoringWorkspacePage() {
                 <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#44474E]">
                   <label htmlFor="live-bowler-select">Bowler</label>
                   {bowlerStat && (
-                    <span className="tnum text-[#0F2544]">
+                    <span className="tnum text-[#2A1742]">
                       {bowlerStat.overs}-{bowlerStat.maidens}-{bowlerStat.runsConceded}-{bowlerStat.wickets}
                     </span>
                   )}
                 </div>
-                <select id="live-bowler-select" value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#C4C6CF] px-2.5 py-2 text-sm font-semibold">
+                <select id="live-bowler-select" value={bowlerId} onChange={(e) => setBowlerId(e.target.value)} className="w-full rounded-lg border border-[#E5D8C6] px-2.5 py-2 text-sm font-semibold">
                   {bowlingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
                 </select>
               </div>
@@ -732,7 +747,7 @@ export function ScoringWorkspacePage() {
                 Batters stay locked once an innings starts — replace only via <strong>WICKET</strong> (cannot return) or <strong>Retired hurt</strong> (can bat again later).
               </p>
               {activeInn.inningsNumber === 2 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E2E5] pt-2 sm:col-span-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDE2D3] pt-2 sm:col-span-3">
                   {(activeInn.scorecard?.recentDeliveries?.length || 0) === 0 ? (
                     <>
                       <span className="text-xs text-[#44474E]">No balls recorded in Innings 2 yet — you can still return to edit Innings 1.</span>
@@ -755,7 +770,7 @@ export function ScoringWorkspacePage() {
             </section>
 
             {/* Primary Large Touch Run Pad */}
-            <section className="rounded-2xl border border-[#C4C6CF] bg-white p-4 space-y-3">
+            <section className="rounded-2xl border border-[#E5D8C6] bg-white p-4 space-y-3">
               <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-7">
                 {[0, 1, 2, 3, 4, 5, 6].map((runs) => (
                   <button
@@ -765,10 +780,10 @@ export function ScoringWorkspacePage() {
                     onClick={() => recordBall({ batterRuns: runs })}
                     className={`tnum flex min-h-[58px] sm:min-h-[64px] items-center justify-center rounded-xl border text-2xl font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50 ${
                       runs === 4
-                        ? 'bg-[#076C50] text-white border-[#076C50] hover:bg-[#05523D]'
+                        ? 'bg-[#006C4A] text-white border-[#006C4A] hover:bg-[#05523D]'
                         : runs === 6
-                          ? 'bg-[#0F2544] text-white border-[#0F2544] hover:bg-[#001028]'
-                          : 'bg-[#F5F3F6] text-[#0F2544] border-[#C4C6CF] hover:bg-[#E9E7EB]'
+                          ? 'bg-[#2A1742] text-white border-[#2A1742] hover:bg-[#230E36]'
+                          : 'bg-[#FFF2E1] text-[#2A1742] border-[#E5D8C6] hover:bg-[#F4E6D5]'
                     }`}
                   >
                     {runs}
@@ -793,7 +808,7 @@ export function ScoringWorkspacePage() {
                     });
                     setWicketOpen(true);
                   }}
-                  className="min-h-[50px] sm:min-h-[54px] rounded-xl bg-[#BE123C] text-sm font-bold text-white transition-transform active:scale-95 hover:bg-[#9F1239] cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[54px] rounded-xl bg-[#B02D21] text-sm font-bold text-white transition-transform active:scale-95 hover:bg-[#8E120D] cursor-pointer"
                 >
                   WICKET
                 </button>
@@ -823,13 +838,13 @@ export function ScoringWorkspacePage() {
                     setOverthrowForm({ runType: 'bat', originalRuns: 2, overthrowRuns: 1 });
                     setOverthrowOpen(true);
                   }}
-                  className="min-h-[50px] sm:min-h-[54px] rounded-xl border border-[#BFDBFE] bg-[#DBEAFE] text-sm font-bold text-[#1E3A8A] transition-transform active:scale-95 hover:bg-[#BFDBFE] cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[54px] rounded-xl border border-[#BFDBFE] bg-[#E0F2FE] text-sm font-bold text-[#0C4A6E] transition-transform active:scale-95 hover:bg-[#BFDBFE] cursor-pointer"
                 >
                   Overthrow
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E3E2E5] sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#EDE2D3] sm:grid-cols-5">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -870,7 +885,7 @@ export function ScoringWorkspacePage() {
                 <Button variant="secondary" size="sm" onClick={() => setCommOpen(true)}>
                   <MessageSquare className="h-4 w-4" /> Commentary
                 </Button>
-                <Link to={`/matches/${matchId}`} className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#C4C6CF] px-3 py-1.5 text-xs font-semibold text-[#0F2544] hover:bg-[#F5F3F6]">
+                <Link to={`/matches/${matchId}`} className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#E5D8C6] px-3 py-1.5 text-xs font-semibold text-[#2A1742] hover:bg-[#FFF2E1]">
                   View Scorecard
                 </Link>
               </div>
@@ -884,7 +899,7 @@ export function ScoringWorkspacePage() {
         <div className="space-y-3 text-sm">
           <div>
             <label className="mb-1 block text-xs font-semibold">Dismissal type</label>
-            <select value={wicketForm.type} onChange={(e) => setWicketForm({ ...wicketForm, type: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+            <select value={wicketForm.type} onChange={(e) => setWicketForm({ ...wicketForm, type: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
               <option value="BOWLED">Bowled (bowler credited)</option>
               <option value="CAUGHT">Caught (bowler credited)</option>
               <option value="LBW">LBW (bowler credited)</option>
@@ -895,7 +910,7 @@ export function ScoringWorkspacePage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">Dismissed batter (at crease)</label>
-            <select value={wicketForm.dismissedPlayerId} onChange={(e) => setWicketForm({ ...wicketForm, dismissedPlayerId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+            <select value={wicketForm.dismissedPlayerId} onChange={(e) => setWicketForm({ ...wicketForm, dismissedPlayerId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
               {creaseBatters.map((p) => (
                 <option key={p._id} value={p._id}>
                   {p.fullName}{String(p._id) === String(strikerId) ? ' (Striker)' : ' (Non-striker)'}
@@ -906,7 +921,7 @@ export function ScoringWorkspacePage() {
           {['CAUGHT', 'STUMPED', 'RUN_OUT'].includes(wicketForm.type) && (
             <div>
               <label className="mb-1 block text-xs font-semibold">Fielder / Wicketkeeper</label>
-              <select value={wicketForm.fielderId} onChange={(e) => setWicketForm({ ...wicketForm, fielderId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+              <select value={wicketForm.fielderId} onChange={(e) => setWicketForm({ ...wicketForm, fielderId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
                 <option value="">Select fielder...</option>
                 {bowlingOptions.map((p) => <option key={p._id} value={p._id}>{p.fullName}</option>)}
               </select>
@@ -932,8 +947,8 @@ export function ScoringWorkspacePage() {
                       onClick={() => setWicketForm({ ...wicketForm, completedRuns: r })}
                       className={`tnum rounded-lg border py-1.5 text-sm font-bold cursor-pointer ${
                         Number(wicketForm.completedRuns) === r
-                          ? 'bg-[#0F2544] text-white border-[#0F2544]'
-                          : 'bg-white text-[#1B1B1E] border-[#C4C6CF]'
+                          ? 'bg-[#2A1742] text-white border-[#2A1742]'
+                          : 'bg-white text-[#211B10] border-[#E5D8C6]'
                       }`}
                     >
                       {r}
@@ -946,7 +961,7 @@ export function ScoringWorkspacePage() {
                 <select
                   value={wicketForm.runType}
                   onChange={(e) => setWicketForm({ ...wicketForm, runType: e.target.value })}
-                  className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-1.5 text-xs font-semibold"
+                  className="w-full rounded-lg border border-[#E5D8C6] bg-white px-3 py-1.5 text-xs font-semibold"
                 >
                   <option value="bat">Off the bat (legal ball)</option>
                   <option value="bye">Bye (legal ball, not charged to bowler)</option>
@@ -959,7 +974,7 @@ export function ScoringWorkspacePage() {
           )}
           <div>
             <label className="mb-1 block text-xs font-semibold">Incoming batter (optional if all out)</label>
-            <select value={wicketForm.incomingBatterId} onChange={(e) => setWicketForm({ ...wicketForm, incomingBatterId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+            <select value={wicketForm.incomingBatterId} onChange={(e) => setWicketForm({ ...wicketForm, incomingBatterId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
               <option value="">Select incoming batter...</option>
               {eligibleIncomingBatters.map((p) => (
                 <option key={p._id} value={p._id}>
@@ -977,7 +992,7 @@ export function ScoringWorkspacePage() {
               <select
                 value={wicketForm.incomingBatterOnStrike}
                 onChange={(e) => setWicketForm({ ...wicketForm, incomingBatterOnStrike: e.target.value })}
-                className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-xs font-semibold"
               >
                 <option value="auto">
                   Auto (cricket rule{wicketForm.type === 'CAUGHT' ? ' — new batter on strike' : ''})
@@ -1052,19 +1067,19 @@ export function ScoringWorkspacePage() {
                       ? 'No-ball penalty runs (usually 1)'
                       : `${extrasForm.kind === 'legBye' ? 'Leg-bye' : 'Bye'} runs taken`}
                 </label>
-                <input type="number" min={1} max={10} value={extrasForm.runs} onChange={(e) => setExtrasForm({ ...extrasForm, runs: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
+                <input type="number" min={1} max={10} value={extrasForm.runs} onChange={(e) => setExtrasForm({ ...extrasForm, runs: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 tnum" />
               </div>
               {extrasForm.kind === 'noBall' && (
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Batter runs off no-ball</label>
-                  <input type="number" min={0} max={6} value={extrasForm.batterRuns} onChange={(e) => setExtrasForm({ ...extrasForm, batterRuns: Number(e.target.value) })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum" />
+                  <input type="number" min={0} max={6} value={extrasForm.batterRuns} onChange={(e) => setExtrasForm({ ...extrasForm, batterRuns: Number(e.target.value) })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 tnum" />
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F5F3F6] p-3 text-xs text-[#44474E]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FFF2E1] p-3 text-xs text-[#44474E]">
                 <span>
-                  Total runs added: <strong className="tnum text-[#0F2544]">{totalAdded}</strong>
+                  Total runs added: <strong className="tnum text-[#2A1742]">{totalAdded}</strong>
                 </span>
-                <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#EFEDF0] text-[#44474E]'}`}>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#FAECDB] text-[#44474E]'}`}>
                   Strike swap: {willSwap ? 'YES (auto)' : 'NO'}
                 </span>
               </div>
@@ -1114,7 +1129,7 @@ export function ScoringWorkspacePage() {
                 <select
                   value={rType}
                   onChange={(e) => setOverthrowForm({ ...overthrowForm, runType: e.target.value })}
-                  className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-lg border border-[#E5D8C6] bg-white px-3 py-2 text-sm font-semibold"
                 >
                   <option value="bat">Off the bat (legal ball)</option>
                   <option value="bye">Bye (legal ball, not charged to bowler)</option>
@@ -1133,7 +1148,7 @@ export function ScoringWorkspacePage() {
                     max={4}
                     value={overthrowForm.originalRuns}
                     onChange={(e) => setOverthrowForm({ ...overthrowForm, originalRuns: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+                    className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 tnum"
                   />
                 </div>
                 <div>
@@ -1144,18 +1159,18 @@ export function ScoringWorkspacePage() {
                     max={6}
                     value={overthrowForm.overthrowRuns}
                     onChange={(e) => setOverthrowForm({ ...overthrowForm, overthrowRuns: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 tnum"
+                    className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 tnum"
                   />
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F5F3F6] p-3 text-xs text-[#44474E] space-y-1.5">
+              <div className="rounded-lg bg-[#FFF2E1] p-3 text-xs text-[#44474E] space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Total on this ball: <strong className="tnum text-sm text-[#0F2544]">{totalAdded}</strong>
+                    Total on this ball: <strong className="tnum text-sm text-[#2A1742]">{totalAdded}</strong>
                     {penalty > 0 ? ` (${penalty} penalty + ${orig} run + ${ot} overthrow)` : ` (${orig} run + ${ot} overthrow)`}
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#EFEDF0] text-[#44474E]'}`}>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${willSwap ? 'bg-[#D1FAE5] text-[#064E3B]' : 'bg-[#FAECDB] text-[#44474E]'}`}>
                     Strike swap: {willSwap ? 'YES (auto)' : 'NO'}
                   </span>
                 </div>
@@ -1198,7 +1213,7 @@ export function ScoringWorkspacePage() {
       {/* Manual Commentary Modal */}
       <Modal open={commOpen} onClose={() => setCommOpen(false)} title="Add Commentary">
         <form onSubmit={submitCommentary} className="space-y-3">
-          <textarea rows={3} required value={commText} onChange={(e) => setCommText(e.target.value)} placeholder="Add factual match note..." className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2 text-sm" />
+          <textarea rows={3} required value={commText} onChange={(e) => setCommText(e.target.value)} placeholder="Add factual match note..." className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2 text-sm" />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setCommOpen(false)}>Cancel</Button>
             <Button type="submit">Post Note</Button>
@@ -1214,7 +1229,7 @@ export function ScoringWorkspacePage() {
           </p>
           <div>
             <label className="mb-1 block text-xs font-semibold">Batter retiring hurt</label>
-            <select value={retiredForm.batterPlayerId} onChange={(e) => setRetiredForm({ ...retiredForm, batterPlayerId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+            <select value={retiredForm.batterPlayerId} onChange={(e) => setRetiredForm({ ...retiredForm, batterPlayerId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
               {creaseBatters.map((p) => (
                 <option key={p._id} value={p._id}>
                   {p.fullName}{String(p._id) === String(strikerId) ? ' (Striker)' : ' (Non-striker)'}
@@ -1224,7 +1239,7 @@ export function ScoringWorkspacePage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">Incoming batter *</label>
-            <select value={retiredForm.incomingBatterId} onChange={(e) => setRetiredForm({ ...retiredForm, incomingBatterId: e.target.value })} className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2">
+            <select value={retiredForm.incomingBatterId} onChange={(e) => setRetiredForm({ ...retiredForm, incomingBatterId: e.target.value })} className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2">
               <option value="">Select incoming batter...</option>
               {eligibleIncomingBatters.map((p) => (
                 <option key={p._id} value={p._id}>
@@ -1235,7 +1250,7 @@ export function ScoringWorkspacePage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">Note / reason (optional)</label>
-            <input value={retiredForm.reason} onChange={(e) => setRetiredForm({ ...retiredForm, reason: e.target.value })} placeholder="e.g. Cramps / injury" className="w-full rounded-lg border border-[#C4C6CF] px-3 py-2" />
+            <input value={retiredForm.reason} onChange={(e) => setRetiredForm({ ...retiredForm, reason: e.target.value })} placeholder="e.g. Cramps / injury" className="w-full rounded-lg border border-[#E5D8C6] px-3 py-2" />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setRetiredOpen(false)}>Cancel</Button>
@@ -1275,14 +1290,14 @@ export function ScoringWorkspacePage() {
           </div>
 
           <div>
-            <label htmlFor="next-bowler-select" className="mb-1 block text-xs font-semibold text-[#1B1B1E]">
+            <label htmlFor="next-bowler-select" className="mb-1 block text-xs font-semibold text-[#211B10]">
               Next bowler for Over {overSummary.completedOver + 1} *
             </label>
             <select
               id="next-bowler-select"
               value={selectedNextBowlerId}
               onChange={(e) => setSelectedNextBowlerId(e.target.value)}
-              className="w-full rounded-lg border border-[#C4C6CF] bg-white px-3 py-2.5 text-sm font-semibold"
+              className="w-full rounded-lg border border-[#E5D8C6] bg-white px-3 py-2.5 text-sm font-semibold"
             >
               <option value="">Choose bowler...</option>
               {bowlingOptions
